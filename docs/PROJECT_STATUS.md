@@ -2,7 +2,7 @@
 
 > **Last Updated:** 2026-11-25  
 > **Documentation Version:** 1.0.0  
-> **Implementation Phase:** Milestone 3 In Progress (M1-T1, M2-T1, M2-T2, M3-T1, M3-T2 SELESAI)  
+> **Implementation Phase:** Milestone 4 In Progress (M1-T1, M2-T1, M2-T2, M3-T1, M3-T2, M4-T1 SELESAI)  
 
 ---
 
@@ -15,6 +15,7 @@
 | M2 | M2-T2 (Seed & Shared Validation) | **SELESAI** | Seed idempotent (2x, 3 users/2 events/100 seats), unit test shared 20/20 lulus, typecheck 8/8. |
 | M3 | M3-T1 (Auth: Register & Login) | **SELESAI** | Typecheck 10/10. `/health/live` dan `/health/ready` 200 (postgres+redis up). Auth flow end-to-end via curl: register 201, login 200 (cookie `tr_session` HttpOnly), me 200, logout 200, me setelah logout 401 (session revoked). |
 | M3 | M3-T2 (Auth: Session & Logout) | **SELESAI** | Tercover verifikasi M3-T1: logout mencabut session, `me` setelah logout 401 (session revoked). |
+| M4 | M4-T1 (Event & Inventory Management) | **SELESAI** | Commit `14fe3d3`. Modul `audit` + `events` lengkap. Verifikasi E2E: admin create event 201, update 200, publish 200 (dengan precondition cek kategori), illegal transition `PUBLISHED -> DRAFT` 422 `INVALID_STATE_TRANSITION`, bulk seats 201 (340 kursi), category create/update 200, seat block/unblock 200, public `GET /events` + detail + seats 200, audit_logs terisi (5 entri). Typecheck lulus. Bug fix: `requireRole` tanpa `requireAuth` sebelumnya menyebabkan admin route selalu 401. |
 
 ### Catatan Penyimpangan
 
