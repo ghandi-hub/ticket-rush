@@ -1,6 +1,7 @@
 {
   "name": "@ticketrush/scheduler",
   "private": true,
+  "type": "module",
   "version": "0.1.0",
   "scripts": {
     "dev": "tsx watch src/index.ts",
@@ -12,5 +13,10 @@
   "devDependencies": {
     "tsx": "^4.19.0",
     "typescript": "^5.8.0"
+  },
+  "dependencies": {
+    "@ticketrush/queue": "workspace:*",
+    "bullmq": "^5.58.5",
+    "ioredis": "^6.1.0"
   }
 }
