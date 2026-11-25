@@ -16,6 +16,7 @@ import { insertOutboxEvent } from '../outbox/outbox.service.js';
 import * as idempotencyService from '../idempotency/idempotency.service.js';
 import type { StoredResponse } from '../idempotency/idempotency.service.js';
 import type { CheckoutInput, ListOrdersQuery } from './orders.schema.js';
+import { checkoutsTotal, paymentsTotal } from '@ticketrush/shared';
 
 const SCOPE = 'POST:/api/v1/orders/checkout';
 const LOCK_TIMEOUT_MS = '3000ms';
@@ -162,6 +163,7 @@ export async function checkout(ctx: CheckoutCtx): Promise<StoredResponse> {
       }),
     );
 
+    checkoutsTotal.inc({ outcome: 'success' });
     const response: StoredResponse = {
       statusCode: 201,
       body: { success: true, data: { order } },
@@ -169,6 +171,7 @@ export async function checkout(ctx: CheckoutCtx): Promise<StoredResponse> {
     await idempotencyService.complete(ctx.userId, SCOPE, ctx.idempotencyKey, response);
     return response;
   } catch (err) {
+    checkoutsTotal.inc({ outcome: 'failed' });
     await idempotencyService.releaseOnFailure(ctx.userId, SCOPE, ctx.idempotencyKey);
     if (isPgError(err, '55P03')) {
       throw new ApiError(503, ERROR_CODES.LOCK_TIMEOUT, 'Could not acquire locks in time, please retry');

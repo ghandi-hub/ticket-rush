@@ -21,6 +21,7 @@ import type { StoredResponse } from '../idempotency/idempotency.service.js';
 import type { RefundSimulateInput, SimulatePaymentInput } from './orders.schema.js';
 import { Queue } from 'bullmq';
 import { QUEUE_NAMES, createQueueConnection } from '@ticketrush/queue';
+import { paymentsTotal } from '@ticketrush/shared';
 
 const PAY_SCOPE = 'POST:/api/v1/payments/simulate';
 const REFUND_SCOPE = 'POST:/api/v1/payments/{id}/refund-simulate';
@@ -248,6 +249,11 @@ export async function simulatePayment(ctx: SimulatePaymentCtx): Promise<StoredRe
         return { payment, orderStatus: 'PAID' as const };
       }),
     );
+
+    paymentsTotal.inc({
+      simulation_mode: ctx.body.simulationMode,
+      outcome: result.orderStatus === 'PAID' ? 'succeeded' : 'failed',
+    });
 
     const response: StoredResponse = {
       statusCode: 200,

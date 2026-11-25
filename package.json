@@ -17,5 +17,8 @@
     "@types/node": "^26.6.6",
     "turbo": "^2.5.0",
     "typescript": "^5.8.0"
+  },
+  "dependencies": {
+    "prom-client": "^15.1.3"
   }
 }

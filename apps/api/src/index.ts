@@ -9,6 +9,7 @@ import { registerRateLimit } from './plugins/rate-limit.js';
 import { registerCsrf } from './plugins/csrf.js';
 import { registerErrorHandler } from './plugins/error-handler.js';
 import { registerHealth } from './plugins/health.js';
+import { registerMetrics } from './plugins/metrics.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { eventRoutes } from './modules/events/events.routes.js';
 import { queueRoutes } from './modules/queue/queue.routes.js';
@@ -37,6 +38,7 @@ async function main(): Promise<void> {
   await registerSwagger(app);
   registerCsrf(app);
   registerHealth(app);
+  registerMetrics(app);
 
   await app.register(
     async (v1) => {

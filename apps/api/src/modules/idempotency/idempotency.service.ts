@@ -4,6 +4,7 @@
 import { and, eq } from 'drizzle-orm';
 import { ApiError, ERROR_CODES } from '@ticketrush/shared';
 import { db, idempotencyKeys } from '@ticketrush/db';
+import { idempotencyReplaysTotal } from '@ticketrush/shared';
 
 const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -82,6 +83,7 @@ export async function acquireOrReplay(
   }
 
   if (existing.status === 'COMPLETED') {
+    idempotencyReplaysTotal.inc({ scope });
     return {
       type: 'REPLAY',
       response: {

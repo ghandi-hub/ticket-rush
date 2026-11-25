@@ -2,6 +2,7 @@
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { ApiError } from '@ticketrush/shared';
 import { requestIdOf } from '../lib/envelope.js';
+import { recordHttpError } from './metrics.js';
 
 interface ZodIssueLike {
   path: (string | number | symbol)[];
@@ -24,6 +25,7 @@ export function registerErrorHandler(app: FastifyInstance): void {
       void reply.header('x-request-id', requestId);
 
       if (err instanceof ApiError) {
+        recordHttpError(req.routeOptions.url ?? 'unmatched', err.code, err.statusCode);
         void reply.status(err.statusCode).send({
           success: false,
           error: {
@@ -37,6 +39,7 @@ export function registerErrorHandler(app: FastifyInstance): void {
       }
 
       if (isZodError(err)) {
+        recordHttpError(req.routeOptions.url ?? 'unmatched', 'VALIDATION_ERROR', 400);
         void reply.status(400).send({
           success: false,
           error: {
@@ -57,6 +60,7 @@ export function registerErrorHandler(app: FastifyInstance): void {
       const statusCode = typeof rawStatus === 'number' ? rawStatus : 500;
 
       if (statusCode >= 500) {
+        recordHttpError(req.routeOptions.url ?? 'unmatched', 'SERVICE_UNAVAILABLE', 503);
         req.log.error({ err }, 'Unhandled error');
         void reply.status(503).send({
           success: false,
@@ -69,6 +73,7 @@ export function registerErrorHandler(app: FastifyInstance): void {
         return;
       }
 
+      recordHttpError(req.routeOptions.url ?? 'unmatched', (err as FastifyError).code ?? 'VALIDATION_ERROR', statusCode);
       req.log.warn({ err }, 'Request rejected');
       void reply.status(statusCode).send({
         success: false,

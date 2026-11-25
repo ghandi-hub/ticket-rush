@@ -17,6 +17,7 @@ import { insertOutboxEvent } from '../outbox/outbox.service.js';
 import * as idempotencyService from '../idempotency/idempotency.service.js';
 import type { StoredResponse } from '../idempotency/idempotency.service.js';
 import type { CreateReservationInput, ReservationItemInput } from './reservations.schema.js';
+import { reservationsCreatedTotal } from '@ticketrush/shared';
 
 const SCOPE = 'POST:/api/v1/reservations';
 const LOCK_TIMEOUT_MS = '3000ms';
@@ -352,6 +353,8 @@ export async function createReservation(ctx: CreateReservationCtx): Promise<Stor
       }),
     );
 
+    reservationsCreatedTotal.inc({ event_id: ctx.body.eventId, outcome: 'success' });
+
     // Step 10: store the COMPLETED idempotency response.
     const response: StoredResponse = {
       statusCode: 201,
@@ -360,6 +363,14 @@ export async function createReservation(ctx: CreateReservationCtx): Promise<Stor
     await idempotencyService.complete(ctx.userId, SCOPE, ctx.idempotencyKey, response);
     return response;
   } catch (err) {
+    if (err instanceof ApiError && err.statusCode >= 400) {
+      const outcome = err.code === 'INSUFFICIENT_INVENTORY'
+        ? 'conflict'
+        : err.code === 'MAX_TICKETS_PER_USER' || err.code === 'USER_TICKET_LIMIT_EXCEEDED'
+          ? 'limit_exceeded'
+          : 'conflict';
+      reservationsCreatedTotal.inc({ event_id: ctx.body.eventId, outcome });
+    }
     await idempotencyService.releaseOnFailure(ctx.userId, SCOPE, ctx.idempotencyKey);
     if (isPgError(err, '55P03')) {
       throw new ApiError(
