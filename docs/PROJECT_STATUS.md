@@ -2,7 +2,7 @@
 
 > **Last Updated:** 2026-11-25  
 > **Documentation Version:** 1.0.0  
-> **Implementation Phase:** Milestone 8 In Progress (M1-T1 s/d M11-T2 SELESAI)  
+> **Implementation Phase:** Milestone 12 In Progress (M1-T1 s/d M12-T2 SELESAI)  
 
 ---
 
@@ -15,6 +15,10 @@
 | M2 | M2-T2 (Seed & Shared Validation) | **SELESAI** | Seed idempotent (2x, 3 users/2 events/100 seats), unit test shared 20/20 lulus, typecheck 8/8. |
 | M3 | M3-T1 (Auth: Register & Login) | **SELESAI** | Typecheck 10/10. `/health/live` dan `/health/ready` 200 (postgres+redis up). Auth flow end-to-end via curl: register 201, login 200 (cookie `tr_session` HttpOnly), me 200, logout 200, me setelah logout 401 (session revoked). |
 | M3 | M3-T2 (Auth: Session & Logout) | **SELESAI** | Tercover verifikasi M3-T1: logout mencabut session, `me` setelah logout 401 (session revoked). |
+| M12 | M12-T1 (Web infrastructure) | **SELESAI** | Deps (svelte-query v5, socket.io-client, zod, tailwind v4, adapter-node, bits-ui), `app.css` @theme tokens (terracotta/mustard/warm off-white, Georgia display), `DESIGN.md`, lib (api.ts, config.ts, idempotency.ts, socket.ts, auth store runes, format.ts), components dasar, `static/sw.js`, layout QueryClientProvider + ssr=false. Typecheck 0 errors, build adapter-node OK. |
+| M12 | M12-T2a (Landing + event listing) | **SELESAI** | `/` (hero serif, CTA, badge Mode Simulasi, feature list, featured events) + `/events` (debounced search, status filter, pagination, 9-card grid) + EventCard. |
+| M12 | M12-T2b (Event detail, login, register) | **SELESAI** | `/events/[eventId]` (banner, countdown aria-live, tabel kategori, sticky CTA + login gate), `/login` (?redirect=), `/register` (password strength meter, auto-login). |
+| M12 | M12-T2c (Sisa 7 halaman + dashboard API) | **SELESAI** | `/events/[eventId]/queue` (join idempoten, posisi + ETA + poll 5s, countdown admission, leave modal), `/events/[eventId]/select` (kategori + grid kursi SEATED + stepper GA, reserve dengan `x-admission-token`), `/checkout/[reservationId]` (countdown, rincian, checkout idempoten, cancel), `/payment/[orderId]` (3 mode simulasi, polling tiket + redirect), `/tickets` (list + unduh HTML), `/tickets/[ticketId]` (kartu e-ticket cetak), `/orders`, `/notifications` (read/read-all), `/dashboard` + endpoint baru `GET /dashboard`. App shell: nav + NotificationBell unread 30s + logout. Typecheck 0 errors, build OK, E2E API create sampai tiket ISSUED 2 buah + download HTML 200. |
 | M11 | M11-T1 (packages/notifications) | **SELESAI** | Commit `d500aea`. Template renderer 6 eventTypes (verbatim per 12_NOTIFICATIONS.md §3), web-push VAPID sender (404/410 deactivate, 429/5xx retry), nodemailer SMTP sender (skipped if SMTP_HOST unset). |
 | M11 | M11-T2 (worker + API) | **SELESAI** | Commit `d500aea`. dispatchNotification (dedupe, in-app, prefs check, push+email enqueue); API notifications module (list/unreadCount, read, read-all, preferences upsert, push subscribe/unsubscribe). E2E: RESERVATION_EXPIRING + PAYMENT_SUCCEEDED + TICKET_ISSUED delivered, Mailpit 2 emails, prefs + subscribe flows OK. |
 | M10 | M10-T1 (packages/queue) | **SELESAI** | Commit `b5be26e`. 6 queue definitions, Zod payload schemas per 11_ASYNC_JOBS.md §5, DLQ helper, concurrency/retry options. |
