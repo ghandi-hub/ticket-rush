@@ -76,6 +76,20 @@ export async function listEvents(query: unknown) {
   };
 }
 
+export async function listAdminEvents(query: unknown) {
+  const q = parse(listEventsQuerySchema, query);
+  const { rows, total } = await repo.listAllEvents(q);
+  return {
+    events: rows,
+    pagination: {
+      page: q.page,
+      limit: q.limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / q.limit)),
+    },
+  };
+}
+
 function toEventSummary(event: EventRow) {
   return {
     id: event.id,

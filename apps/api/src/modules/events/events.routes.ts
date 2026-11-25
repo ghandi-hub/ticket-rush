@@ -1,5 +1,6 @@
 // Events routes: public catalog (docs/06_API_SPEC.md §4) + admin CRUD (§10).
 import type { FastifyInstance } from 'fastify';
+import { EVENT_STATUS } from '@ticketrush/shared';
 import { sendSuccess } from '../../lib/envelope.js';
 import { requireAuth, requireRole } from '../auth/auth.middleware.js';
 import {
@@ -9,6 +10,7 @@ import {
   getEventCategories,
   getEventSeats,
   getPublicEvent,
+  listAdminEvents,
   listEvents,
   transitionEventStatus,
   updateCategory,
@@ -112,6 +114,30 @@ export async function eventRoutes(app: FastifyInstance): Promise<void> {
 
   // ------------------------------------------------------------------
   // Admin: events
+
+  app.get(
+    '/admin/events',
+    {
+      preHandler: [requireAuth, requireRole('ADMIN')],
+      schema: {
+        querystring: {
+          type: 'object',
+          properties: {
+            page: { type: 'integer', minimum: 1, default: 1 },
+            limit: { type: 'integer', minimum: 1, maximum: 100, default: 20 },
+            status: { type: 'string', enum: [...EVENT_STATUS] },
+            q: { type: 'string', minLength: 1, maxLength: 200 },
+            sortBy: { type: 'string', enum: ['event_start_at', 'created_at'], default: 'created_at' },
+            sortOrder: { type: 'string', enum: ['asc', 'desc'], default: 'desc' },
+          },
+        },
+      },
+    },
+    async (req, reply) => {
+      const result = await listAdminEvents(req.query);
+      return sendSuccess(reply, result);
+    },
+  );
 
   app.post(
     '/admin/events',

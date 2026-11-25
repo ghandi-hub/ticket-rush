@@ -6,6 +6,34 @@ import type { ListEventsQuery } from './events.schema.js';
 
 const PUBLIC_STATUSES = ['PUBLISHED', 'QUEUE_OPEN', 'ON_SALE', 'SOLD_OUT'] as const;
 
+export async function listAllEvents(query: ListEventsQuery) {
+  const conditions = [isNull(events.deletedAt)];
+  if (query.status) {
+    conditions.push(eq(events.status, query.status));
+  }
+  if (query.q) {
+    const pattern = `%${query.q}%`;
+    conditions.push(or(ilike(events.title, pattern), ilike(events.venueName, pattern))!);
+  }
+
+  const where = and(...conditions);
+  const sortColumn = query.sortBy === 'created_at' ? events.createdAt : events.eventStartAt;
+  const orderBy = query.sortOrder === 'desc' ? desc(sortColumn) : asc(sortColumn);
+
+  const [rows, totalRow] = await Promise.all([
+    db
+      .select()
+      .from(events)
+      .where(where)
+      .orderBy(orderBy)
+      .limit(query.limit)
+      .offset((query.page - 1) * query.limit),
+    db.select({ value: count() }).from(events).where(where),
+  ]);
+
+  return { rows, total: Number(totalRow[0]?.value ?? 0) };
+}
+
 export async function listPublicEvents(query: ListEventsQuery) {
   const conditions = [isNull(events.deletedAt), inArray(events.status, [...PUBLIC_STATUSES])];
   if (query.status) {
