@@ -8,3 +8,7 @@ build/
 *.log
 coverage/
 .DS_Store
+
+# k6 artifacts: seed.json holds live session cookies
+tests/load/reports/seed.json
+tests/load/reports/*.log

@@ -13,7 +13,9 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test:e2e": "playwright test",
-    "test:concurrency": "vitest run --config vitest.concurrency.config.ts"
+    "test:concurrency": "vitest run --config vitest.concurrency.config.ts",
+    "test:load:seed": "tsx tests/load/seed-loadtest.ts",
+    "test:load:verify": "tsx tests/load/verify-integrity.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

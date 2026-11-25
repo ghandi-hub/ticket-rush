@@ -1,0 +1,185 @@
+{
+    "root_group": {
+        "groups": {},
+        "checks": {
+                "events not 5xx": {
+                    "name": "events not 5xx",
+                    "path": "::events not 5xx",
+                    "id": "ada773f587f2fc841a9373e160691cd0",
+                    "passes": 201251,
+                    "fails": 0
+                },
+                "queue_join not 5xx": {
+                    "path": "::queue_join not 5xx",
+                    "id": "c11cde536a700c7a8f541f0e88d48931",
+                    "passes": 100,
+                    "fails": 0,
+                    "name": "queue_join not 5xx"
+                },
+                "queue_status not 5xx": {
+                    "id": "cae1aeb15d5471a599bab3bea007ce5c",
+                    "passes": 193,
+                    "fails": 0,
+                    "name": "queue_status not 5xx",
+                    "path": "::queue_status not 5xx"
+                },
+                "reservations not 5xx": {
+                    "passes": 100,
+                    "fails": 0,
+                    "name": "reservations not 5xx",
+                    "path": "::reservations not 5xx",
+                    "id": "0be28fcc815ff13e9ee2b922c0407926"
+                }
+            },
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "metrics": {
+        "http_req_waiting": {
+            "med": 127.1203985,
+            "max": 292.965152,
+            "p(90)": 141.116098,
+            "p(95)": 148.62916104999996,
+            "avg": 115.87303284572096,
+            "min": 2.449323
+        },
+        "data_received": {
+            "count": 360057168,
+            "rate": 1333532.0650352512
+        },
+        "ticketrush_reservations_conflict_total": {
+            "count": 1,
+            "rate": 0.0037036675937951362
+        },
+        "http_req_failed": {
+            "passes": 99,
+            "fails": 201545,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0.0004909642736704291
+        },
+        "http_req_tls_handshaking": {
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0
+        },
+        "http_req_sending": {
+            "max": 10.037936,
+            "p(90)": 0.038402,
+            "p(95)": 0.04348964999999979,
+            "avg": 0.027713042966812648,
+            "min": 0.007324,
+            "med": 0.025839
+        },
+        "checks": {
+            "passes": 201644,
+            "fails": 0,
+            "value": 1
+        },
+        "http_req_duration{endpoint:reservations}": {
+            "p(95)": 211.16916909999998,
+            "avg": 132.16656972999996,
+            "min": 18.326116,
+            "med": 130.57171899999997,
+            "max": 221.048732,
+            "p(90)": 206.16585800000001,
+            "thresholds": {
+                "p(95)<400": false
+            }
+        },
+        "http_reqs": {
+            "count": 201644,
+            "rate": 746.8223482832265
+        },
+        "vus": {
+            "value": 1,
+            "min": 1,
+            "max": 100
+        },
+        "vus_max": {
+            "value": 100,
+            "min": 100,
+            "max": 100
+        },
+        "http_req_receiving": {
+            "avg": 0.09792136208863035,
+            "min": 0.027041,
+            "med": 0.0937265,
+            "max": 10.373177,
+            "p(90)": 0.135846,
+            "p(95)": 0.149131
+        },
+        "ticketrush_admissions_received_total": {
+            "count": 100,
+            "rate": 0.37036675937951363
+        },
+        "http_req_duration": {
+            "avg": 115.99866725077835,
+            "min": 2.598333,
+            "med": 127.24668199999999,
+            "max": 293.092572,
+            "p(90)": 141.24652400000002,
+            "p(95)": 148.75753084999997
+        },
+        "http_req_duration{endpoint:events}": {
+            "max": 266.042526,
+            "p(90)": 141.205032,
+            "p(95)": 148.69527349999998,
+            "avg": 116.0326356703617,
+            "min": 2.598333,
+            "med": 127.252232,
+            "thresholds": {
+                "p(95)<150": false
+            }
+        },
+        "iteration_duration": {
+            "min": 2.901234,
+            "med": 127.520126,
+            "max": 14193.848203,
+            "p(90)": 141.523351,
+            "p(95)": 149.021944,
+            "avg": 119.24653312831836
+        },
+        "iterations": {
+            "rate": 745.366806918865,
+            "count": 201251
+        },
+        "data_sent": {
+            "count": 55894181,
+            "rate": 207013.46685141983
+        },
+        "http_req_blocked": {
+            "max": 5.61745,
+            "p(90)": 0.010219,
+            "p(95)": 0.011091,
+            "avg": 0.0074306055721965565,
+            "min": 0.002084,
+            "med": 0.006582
+        },
+        "http_req_connecting": {
+            "med": 0,
+            "max": 5.509867,
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0.00014292527920493545,
+            "min": 0
+        },
+        "http_req_duration{expected_response:true}": {
+            "p(95)": 148.72892860000002,
+            "avg": 115.99023819377275,
+            "min": 2.598333,
+            "med": 127.246401,
+            "max": 293.092572,
+            "p(90)": 141.2253296
+        },
+        "ticketrush_queue_joins_total": {
+            "count": 100,
+            "rate": 0.37036675937951363
+        }
+    }
+}

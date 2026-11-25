@@ -1,0 +1,221 @@
+{
+    "metrics": {
+        "http_req_receiving": {
+            "med": 0.102152,
+            "max": 5.551386,
+            "p(90)": 0.14322970000000002,
+            "p(95)": 0.156525,
+            "avg": 0.1049369369788633,
+            "min": 0.033143
+        },
+        "ticketrush_admissions_received_total": {
+            "count": 943,
+            "rate": 2.2452134522135947
+        },
+        "ticketrush_payments_succeeded_total": {
+            "count": 515,
+            "rate": 1.226177017910924
+        },
+        "http_req_duration{endpoint:events}": {
+            "avg": 1194.4771965724,
+            "min": 2.520407,
+            "med": 1357.146345,
+            "max": 1850.767786,
+            "p(90)": 1484.9968974,
+            "p(95)": 1538.9264691,
+            "thresholds": {
+                "p(95)<150": true
+            }
+        },
+        "vus_max": {
+            "min": 1000,
+            "max": 1000,
+            "value": 1000
+        },
+        "http_req_duration{endpoint:reservations}": {
+            "avg": 1641.7728661961837,
+            "min": 33.652622,
+            "med": 1846.291416,
+            "max": 2711.807297,
+            "p(90)": 2556.8831412,
+            "p(95)": 2597.0439529,
+            "thresholds": {
+                "p(95)<800": true
+            }
+        },
+        "http_reqs": {
+            "count": 284714,
+            "rate": 677.883035878623
+        },
+        "http_req_duration": {
+            "p(90)": 1490.9711051,
+            "p(95)": 1556.6503326499999,
+            "avg": 1192.8315493757823,
+            "min": 2.520407,
+            "med": 1356.690751,
+            "max": 3458.696522
+        },
+        "ticketrush_reservations_created_total": {
+            "count": 515,
+            "rate": 1.226177017910924
+        },
+        "data_sent": {
+            "count": 79368931,
+            "rate": 188971.57112302503
+        },
+        "http_req_blocked": {
+            "p(95)": 0.011432,
+            "avg": 0.008969120794903597,
+            "min": 0.002204,
+            "med": 0.007023,
+            "max": 7.727394,
+            "p(90)": 0.0105
+        },
+        "http_req_connecting": {
+            "avg": 0.0009944420014470663,
+            "min": 0,
+            "med": 0,
+            "max": 7.61947,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "http_req_duration{endpoint:queue_status}": {
+            "avg": 1110.5363405021649,
+            "min": 2.947301,
+            "med": 995.056031,
+            "max": 3458.696522,
+            "p(90)": 2212.961308,
+            "p(95)": 2495.5095800999993,
+            "thresholds": {
+                "p(95)<250": true
+            }
+        },
+        "vus": {
+            "value": 13,
+            "min": 4,
+            "max": 1000
+        },
+        "http_req_duration{expected_response:true}": {
+            "avg": 1191.3499714839384,
+            "min": 2.520407,
+            "med": 1356.591079,
+            "max": 3458.696522,
+            "p(90)": 1489.932018,
+            "p(95)": 1553.78032825
+        },
+        "data_received": {
+            "count": 504770925,
+            "rate": 1201822.3447468712
+        },
+        "http_req_failed": {
+            "passes": 428,
+            "fails": 284286,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0.0015032629234951566
+        },
+        "http_req_tls_handshaking": {
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0
+        },
+        "iteration_duration": {
+            "p(95)": 1546.0704769,
+            "avg": 1301.6897828960098,
+            "min": 2.706798,
+            "med": 1358.033696,
+            "max": 131646.887831,
+            "p(90)": 1487.8236836
+        },
+        "checks": {
+            "passes": 284714,
+            "fails": 0,
+            "value": 1
+        },
+        "http_req_sending": {
+            "min": 0.007424,
+            "med": 0.027632,
+            "max": 5.498867,
+            "p(90)": 0.040206,
+            "p(95)": 0.045556,
+            "avg": 0.029477755263176742
+        },
+        "ticketrush_queue_joins_total": {
+            "count": 1000,
+            "rate": 2.3809262483707263
+        },
+        "http_req_waiting": {
+            "avg": 1192.6971346835212,
+            "min": 2.414728,
+            "med": 1356.554369,
+            "max": 3458.555706,
+            "p(90)": 1490.8381574,
+            "p(95)": 1556.50131235
+        },
+        "iterations": {
+            "count": 276839,
+            "rate": 659.1332416727034
+        }
+    },
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+                "events not 5xx": {
+                    "name": "events not 5xx",
+                    "path": "::events not 5xx",
+                    "id": "ada773f587f2fc841a9373e160691cd0",
+                    "passes": 276839,
+                    "fails": 0
+                },
+                "queue_join not 5xx": {
+                    "name": "queue_join not 5xx",
+                    "path": "::queue_join not 5xx",
+                    "id": "c11cde536a700c7a8f541f0e88d48931",
+                    "passes": 1000,
+                    "fails": 0
+                },
+                "queue_status not 5xx": {
+                    "name": "queue_status not 5xx",
+                    "path": "::queue_status not 5xx",
+                    "id": "cae1aeb15d5471a599bab3bea007ce5c",
+                    "passes": 4387,
+                    "fails": 0
+                },
+                "reservations not 5xx": {
+                    "id": "0be28fcc815ff13e9ee2b922c0407926",
+                    "passes": 943,
+                    "fails": 0,
+                    "name": "reservations not 5xx",
+                    "path": "::reservations not 5xx"
+                },
+                "checkout not 5xx": {
+                    "id": "682c0d018404b3f60f02b5c1763efb8b",
+                    "passes": 515,
+                    "fails": 0,
+                    "name": "checkout not 5xx",
+                    "path": "::checkout not 5xx"
+                },
+                "payments not 5xx": {
+                    "id": "32a2165b1d0507848cdddc7b162e0810",
+                    "passes": 515,
+                    "fails": 0,
+                    "name": "payments not 5xx",
+                    "path": "::payments not 5xx"
+                },
+                "tickets not 5xx": {
+                    "name": "tickets not 5xx",
+                    "path": "::tickets not 5xx",
+                    "id": "c6d390b76ebc4b2a2200387cfc3d8ad3",
+                    "passes": 515,
+                    "fails": 0
+                }
+            }
+    }
+}
