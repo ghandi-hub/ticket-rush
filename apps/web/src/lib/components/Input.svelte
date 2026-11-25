@@ -6,13 +6,26 @@
     error?: string;
     type?: string;
     placeholder?: string;
-    value: string;
+    value: string | number;
+    min?: number;
     id?: string;
     class?: string;
     name?: string;
+    required?: boolean;
   }
 
-  let { label, error, type = 'text', placeholder, value = $bindable(), id, class: className, name }: Props = $props();
+  let {
+    label,
+    error,
+    type = 'text',
+    placeholder,
+    value = $bindable(),
+    min,
+    id,
+    class: className,
+    name,
+    required
+  }: Props = $props();
 
   const inputId = $derived(id ?? name ?? label?.replace(/\s+/g, '-').toLowerCase());
 </script>
@@ -26,6 +39,8 @@
     {name}
     {type}
     {placeholder}
+    {min}
+    {required}
     bind:value
     aria-invalid={error ? 'true' : undefined}
     class={cn(

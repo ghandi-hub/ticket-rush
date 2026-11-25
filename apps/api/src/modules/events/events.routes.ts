@@ -7,6 +7,7 @@ import {
   addCategory,
   bulkGenerateSeats,
   createEvent,
+  getAdminEvent,
   getEventCategories,
   getEventSeats,
   getPublicEvent,
@@ -148,6 +149,16 @@ export async function eventRoutes(app: FastifyInstance): Promise<void> {
     async (req, reply) => {
       const result = await createEvent(req.body, adminCtx(req));
       void reply.status(201);
+      return sendSuccess(reply, result);
+    },
+  );
+
+  app.get(
+    '/admin/events/:eventId',
+    { preHandler: [requireAuth, requireRole('ADMIN')], schema: { params: eventIdParams } },
+    async (req, reply) => {
+      const { eventId } = req.params as { eventId: string };
+      const result = await getAdminEvent(eventId);
       return sendSuccess(reply, result);
     },
   );

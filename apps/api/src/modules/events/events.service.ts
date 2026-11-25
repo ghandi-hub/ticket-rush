@@ -130,6 +130,26 @@ export async function getPublicEvent(eventId: string) {
   };
 }
 
+export async function getAdminEvent(eventId: string) {
+  const event = await repo.findEventById(eventId);
+  if (!event) throw ApiError.notFound('Event not found');
+  const categories = await repo.listCategoriesByEvent(event.id);
+  return {
+    event,
+    categories: categories.map((c) => ({
+      id: c.id,
+      name: c.name,
+      description: c.description,
+      seatingType: c.seatingType,
+      priceAmount: c.priceAmount,
+      currency: c.currency,
+      totalQuantity: c.totalQuantity,
+      availableQuantity: c.availableQuantity,
+      maxPerUser: c.maxPerUser,
+    })),
+  };
+}
+
 export async function getEventCategories(eventId: string) {
   const event = await requireVisibleEvent(eventId);
   const categories = await repo.listCategoriesByEvent(event.id);
