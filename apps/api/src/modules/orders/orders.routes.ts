@@ -25,13 +25,15 @@ import {
   type SimulatePaymentInput,
 } from './orders.schema.js';
 
+const rlMax = (base: number) => (process.env.LOAD_TEST_MODE === 'true' ? base * 10_000 : base);
+
 export async function orderRoutes(app: FastifyInstance): Promise<void> {
   app.post(
     '/orders/checkout',
     {
       preHandler: requireAuth,
       schema: { body: checkoutBodyJsonSchema },
-      config: { rateLimit: { max: 15, timeWindow: '1 minute' } },
+      config: { rateLimit: { max: rlMax(15), timeWindow: '1 minute' } },
     },
     async (req, reply) => {
       const idempotencyKey = requireIdempotencyKey(req);
@@ -82,7 +84,7 @@ export async function orderRoutes(app: FastifyInstance): Promise<void> {
     {
       preHandler: requireAuth,
       schema: { params: orderIdParamsJsonSchema },
-      config: { rateLimit: { max: 15, timeWindow: '1 minute' } },
+      config: { rateLimit: { max: rlMax(15), timeWindow: '1 minute' } },
     },
     async (req, reply) => {
       const { orderId } = req.params as { orderId: string };
@@ -96,7 +98,7 @@ export async function orderRoutes(app: FastifyInstance): Promise<void> {
     {
       preHandler: requireAuth,
       schema: { body: simulatePaymentBodyJsonSchema },
-      config: { rateLimit: { max: 15, timeWindow: '1 minute' } },
+      config: { rateLimit: { max: rlMax(15), timeWindow: '1 minute' } },
     },
     async (req, reply) => {
       const idempotencyKey = requireIdempotencyKey(req);
@@ -117,7 +119,7 @@ export async function orderRoutes(app: FastifyInstance): Promise<void> {
     {
       preHandler: [requireAuth, requireRole('ADMIN')],
       schema: { params: paymentIdParamsJsonSchema, body: refundSimulateBodyJsonSchema },
-      config: { rateLimit: { max: 15, timeWindow: '1 minute' } },
+      config: { rateLimit: { max: rlMax(15), timeWindow: '1 minute' } },
     },
     async (req, reply) => {
       const idempotencyKey = requireIdempotencyKey(req);

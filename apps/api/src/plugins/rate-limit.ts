@@ -8,7 +8,9 @@ import { requestIdOf } from '../lib/envelope.js';
 export async function registerRateLimit(app: FastifyInstance): Promise<void> {
   await app.register(rateLimit, {
     global: true,
-    max: 120,
+    // LOAD_TEST_MODE raises the ceiling so a single k6 host is not throttled
+    // (docs/16 §2); concurrency guarantees in PostgreSQL are unaffected.
+    max: process.env.LOAD_TEST_MODE === 'true' ? 100_000 : 120,
     timeWindow: '1 minute',
     redis,
     nameSpace: 'rl:',

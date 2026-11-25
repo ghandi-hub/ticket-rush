@@ -12,13 +12,15 @@ import {
   type CreateReservationInput,
 } from './reservations.schema.js';
 
+const rlMax = (base: number) => (process.env.LOAD_TEST_MODE === 'true' ? base * 10_000 : base);
+
 export async function reservationRoutes(app: FastifyInstance): Promise<void> {
   app.post(
     '/reservations',
     {
       preHandler: requireAuth,
       schema: { body: createReservationBodyJsonSchema },
-      config: { rateLimit: { max: 15, timeWindow: '1 minute' } },
+      config: { rateLimit: { max: rlMax(15), timeWindow: '1 minute' } },
     },
     async (req, reply) => {
       const idempotencyKey = requireIdempotencyKey(req);
@@ -69,7 +71,7 @@ export async function reservationRoutes(app: FastifyInstance): Promise<void> {
     {
       preHandler: requireAuth,
       schema: { params: reservationIdParamsJsonSchema },
-      config: { rateLimit: { max: 15, timeWindow: '1 minute' } },
+      config: { rateLimit: { max: rlMax(15), timeWindow: '1 minute' } },
     },
     async (req, reply) => {
       const { reservationId } = req.params as { reservationId: string };

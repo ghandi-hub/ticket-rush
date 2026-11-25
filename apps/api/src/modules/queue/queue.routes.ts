@@ -15,13 +15,17 @@ import {
   requireIdempotencyKey,
 } from './queue.schema.js';
 
+// LOAD_TEST_MODE raises per-route rate caps (docs/16 §2); per-user caps in
+// Redis stay, only the numeric ceilings change.
+const rlMax = (base: number) => (process.env.LOAD_TEST_MODE === 'true' ? base * 10_000 : base);
+
 export async function queueRoutes(app: FastifyInstance): Promise<void> {
   app.post(
     '/events/:eventId/queue/join',
     {
       preHandler: requireAuth,
       schema: { params: eventIdParamsJsonSchema },
-      config: { rateLimit: { max: 5, timeWindow: '1 minute' } },
+      config: { rateLimit: { max: rlMax(5), timeWindow: '1 minute' } },
     },
     async (req, reply) => {
       const { eventId } = req.params as { eventId: string };
@@ -49,7 +53,7 @@ export async function queueRoutes(app: FastifyInstance): Promise<void> {
     {
       preHandler: requireAuth,
       schema: { params: eventIdParamsJsonSchema },
-      config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
+      config: { rateLimit: { max: rlMax(30), timeWindow: '1 minute' } },
     },
     async (req, reply) => {
       const { eventId } = req.params as { eventId: string };
@@ -63,7 +67,7 @@ export async function queueRoutes(app: FastifyInstance): Promise<void> {
     {
       preHandler: requireAuth,
       schema: { params: eventIdParamsJsonSchema },
-      config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
+      config: { rateLimit: { max: rlMax(30), timeWindow: '1 minute' } },
     },
     async (req, reply) => {
       const { eventId } = req.params as { eventId: string };
@@ -77,7 +81,7 @@ export async function queueRoutes(app: FastifyInstance): Promise<void> {
     {
       preHandler: requireAuth,
       schema: { params: eventIdParamsJsonSchema },
-      config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+      config: { rateLimit: { max: rlMax(10), timeWindow: '1 minute' } },
     },
     async (req, reply) => {
       const { eventId } = req.params as { eventId: string };
@@ -91,7 +95,7 @@ export async function queueRoutes(app: FastifyInstance): Promise<void> {
     {
       preHandler: requireAuth,
       schema: { params: eventIdParamsJsonSchema },
-      config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
+      config: { rateLimit: { max: rlMax(30), timeWindow: '1 minute' } },
     },
     async (req, reply) => {
       const { eventId } = req.params as { eventId: string };

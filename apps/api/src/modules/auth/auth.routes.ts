@@ -18,6 +18,8 @@ const cookieOptions = {
   maxAge: config.session.ttlDays * 24 * 60 * 60,
 };
 
+const rlMax = (base: number) => (process.env.LOAD_TEST_MODE === 'true' ? base * 10_000 : base);
+
 export async function authRoutes(app: FastifyInstance): Promise<void> {
   app.post(
     '/auth/register',
@@ -26,7 +28,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
         body: registerBodyJsonSchema,
         response: { 201: { type: 'object', properties: { user: userJsonSchema } } },
       },
-      config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+      config: { rateLimit: { max: rlMax(10), timeWindow: '1 minute' } },
     },
     async (req, reply) => {
       const result = await register(req.body, {
@@ -50,7 +52,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
         body: loginBodyJsonSchema,
         response: { 200: { type: 'object', properties: { user: userJsonSchema } } },
       },
-      config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+      config: { rateLimit: { max: rlMax(10), timeWindow: '1 minute' } },
     },
     async (req, reply) => {
       const result = await login(req.body, {
