@@ -19,7 +19,7 @@ export function registerCsrf(app: FastifyInstance): void {
     const isDocs = url.startsWith('/docs');
     if (SAFE_METHODS.has(req.method) || isHealth || isDocs) return;
 
-    const requestedWith = req.headers['x-request-with'];
+    const requestedWith = req.headers['x-requested-with'];
     if (requestedWith !== 'TicketRush') {
       void reply
         .status(403)

@@ -22,6 +22,12 @@ export const config = {
     .split(',')
     .map((o) => o.trim())
     .filter(Boolean),
+  admission: {
+    encryptionKey: requireEnv(
+      'ADMISSION_ENCRYPTION_KEY',
+      '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+    ),
+  },
   session: {
     cookieName: 'tr_session',
     ttlDays: Number(process.env.SESSION_TTL_DAYS ?? 7),
