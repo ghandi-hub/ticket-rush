@@ -1,1 +1,54 @@
-console.log("ticketrush api skeleton");
+import Fastify from 'fastify';
+import { config } from './config.js';
+import { loggerOptions } from './plugins/logger.js';
+import { registerCors } from './plugins/cors.js';
+import { registerHelmet } from './plugins/helmet.js';
+import { registerCookie } from './plugins/cookie.js';
+import { registerSwagger } from './plugins/swagger.js';
+import { registerRateLimit } from './plugins/rate-limit.js';
+import { registerCsrf } from './plugins/csrf.js';
+import { registerErrorHandler } from './plugins/error-handler.js';
+import { registerHealth } from './plugins/health.js';
+import { authRoutes } from './modules/auth/auth.routes.js';
+
+async function main(): Promise<void> {
+  const app = Fastify({
+    logger: loggerOptions(),
+    bodyLimit: 1048576, // 1 MB (docs/14_SECURITY.md §4)
+    trustProxy: true,
+    genReqId: () => `req_${crypto.randomUUID()}`,
+  });
+
+  // Ordering: error handler early, then security, then routes.
+  registerErrorHandler(app);
+  await registerHelmet(app);
+  await registerCors(app);
+  await registerCookie(app);
+  await registerRateLimit(app);
+  await registerSwagger(app);
+  registerCsrf(app);
+  registerHealth(app);
+
+  await app.register(
+    async (v1) => {
+      await v1.register(authRoutes);
+    },
+    { prefix: '/api/v1' },
+  );
+
+  const shutdown = async (signal: string): Promise<void> => {
+    app.log.info({ signal }, 'shutting down');
+    await app.close();
+    process.exit(0);
+  };
+  process.on('SIGINT', () => void shutdown('SIGINT'));
+  process.on('SIGTERM', () => void shutdown('SIGTERM'));
+
+  await app.listen({ port: config.port, host: config.host });
+  app.log.info(`ticketrush api listening on ${config.host}:${config.port}`);
+}
+
+main().catch((err) => {
+  console.error('fatal: failed to start api', err);
+  process.exit(1);
+});

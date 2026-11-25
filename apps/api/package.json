@@ -1,6 +1,7 @@
 {
   "name": "@ticketrush/api",
   "private": true,
+  "type": "module",
   "version": "0.1.0",
   "scripts": {
     "dev": "tsx watch src/index.ts",
@@ -10,7 +11,27 @@
     "lint": "tsc --noEmit"
   },
   "devDependencies": {
+    "@types/node": "^26.6.6",
+    "dotenv": "^18.0.10",
     "tsx": "^4.19.0",
-    "typescript": "^5.8.0"
+    "typescript": "^5.8.0",
+    "vitest": "^5.1.1"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/cors": "^11.4.3",
+    "@fastify/helmet": "^13.2.0",
+    "@fastify/rate-limit": "^11.3.0",
+    "@fastify/sensible": "^6.0.8",
+    "@fastify/swagger": "^9.9.5",
+    "@fastify/swagger-ui": "^6.1.5",
+    "@node-rs/argon2": "^2.2.2",
+    "@ticketrush/db": "workspace:*",
+    "@ticketrush/shared": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "fastify": "^5.12.8",
+    "ioredis": "^6.1.0",
+    "pino": "^10.4.0",
+    "pino-pretty": "^13.2.0"
   }
 }

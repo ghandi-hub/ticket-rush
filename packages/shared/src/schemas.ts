@@ -68,32 +68,32 @@ export const eventStatusSchema = z.enum([
   'CANCELLED',
 ]);
 
-export const eventCreateSchema = z
-  .object({
-    slug: z
-      .string()
-      .trim()
-      .min(3)
-      .max(160)
-      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be lowercase kebab-case'),
-    title: z.string().trim().min(3).max(200),
-    description: z.string().max(10000).default(''),
-    venueName: z.string().trim().min(2).max(200),
-    venueAddress: z.string().max(2000).default(''),
-    bannerUrl: z.string().url().max(2000).optional(),
-    eventStartAt: isoDateTimeSchema,
-    eventEndAt: isoDateTimeSchema,
-    queueOpenAt: isoDateTimeSchema,
-    saleStartAt: isoDateTimeSchema,
-    saleEndAt: isoDateTimeSchema,
-    waitingRoomEnabled: z.boolean().default(true),
-    admissionRatePerMinute: z.number().int().min(1).max(10000).default(60),
-    maxActiveAdmissions: z.number().int().min(1).max(5000).default(100),
-    admissionWindowSeconds: z.number().int().min(60).max(3600).default(900),
-    reservationTtlSeconds: z.number().int().min(60).max(1800).default(600),
-    maxTicketsPerUser: z.number().int().min(1).max(10).default(4),
-  })
-  .superRefine((v, ctx) => {
+const eventBaseSchema = z.object({
+  slug: z
+    .string()
+    .trim()
+    .min(3)
+    .max(160)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be lowercase kebab-case'),
+  title: z.string().trim().min(3).max(200),
+  description: z.string().max(10000).default(''),
+  venueName: z.string().trim().min(2).max(200),
+  venueAddress: z.string().max(2000).default(''),
+  bannerUrl: z.string().url().max(2000).optional(),
+  eventStartAt: isoDateTimeSchema,
+  eventEndAt: isoDateTimeSchema,
+  queueOpenAt: isoDateTimeSchema,
+  saleStartAt: isoDateTimeSchema,
+  saleEndAt: isoDateTimeSchema,
+  waitingRoomEnabled: z.boolean().default(true),
+  admissionRatePerMinute: z.number().int().min(1).max(10000).default(60),
+  maxActiveAdmissions: z.number().int().min(1).max(5000).default(100),
+  admissionWindowSeconds: z.number().int().min(60).max(3600).default(900),
+  reservationTtlSeconds: z.number().int().min(60).max(1800).default(600),
+  maxTicketsPerUser: z.number().int().min(1).max(10).default(4),
+});
+
+export const eventCreateSchema = eventBaseSchema.superRefine((v, ctx) => {
     if (new Date(v.eventEndAt) <= new Date(v.eventStartAt)) {
       ctx.addIssue({ code: 'custom', path: ['eventEndAt'], message: 'eventEndAt must be after eventStartAt' });
     }
@@ -105,7 +105,7 @@ export const eventCreateSchema = z
     }
   });
 
-export const eventUpdateSchema = eventCreateSchema.partial();
+export const eventUpdateSchema = eventBaseSchema.partial();
 
 export const categoryCreateSchema = z.object({
   name: z.string().trim().min(1).max(120),
