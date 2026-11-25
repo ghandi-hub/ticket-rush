@@ -2,7 +2,7 @@
 
 > **Last Updated:** 2026-11-25  
 > **Documentation Version:** 1.0.0  
-> **Implementation Phase:** Milestone 8 In Progress (M1-T1 s/d M10-T3 SELESAI)  
+> **Implementation Phase:** Milestone 8 In Progress (M1-T1 s/d M11-T2 SELESAI)  
 
 ---
 
@@ -15,6 +15,8 @@
 | M2 | M2-T2 (Seed & Shared Validation) | **SELESAI** | Seed idempotent (2x, 3 users/2 events/100 seats), unit test shared 20/20 lulus, typecheck 8/8. |
 | M3 | M3-T1 (Auth: Register & Login) | **SELESAI** | Typecheck 10/10. `/health/live` dan `/health/ready` 200 (postgres+redis up). Auth flow end-to-end via curl: register 201, login 200 (cookie `tr_session` HttpOnly), me 200, logout 200, me setelah logout 401 (session revoked). |
 | M3 | M3-T2 (Auth: Session & Logout) | **SELESAI** | Tercover verifikasi M3-T1: logout mencabut session, `me` setelah logout 401 (session revoked). |
+| M11 | M11-T1 (packages/notifications) | **SELESAI** | Commit `d500aea`. Template renderer 6 eventTypes (verbatim per 12_NOTIFICATIONS.md §3), web-push VAPID sender (404/410 deactivate, 429/5xx retry), nodemailer SMTP sender (skipped if SMTP_HOST unset). |
+| M11 | M11-T2 (worker + API) | **SELESAI** | Commit `d500aea`. dispatchNotification (dedupe, in-app, prefs check, push+email enqueue); API notifications module (list/unreadCount, read, read-all, preferences upsert, push subscribe/unsubscribe). E2E: RESERVATION_EXPIRING + PAYMENT_SUCCEEDED + TICKET_ISSUED delivered, Mailpit 2 emails, prefs + subscribe flows OK. |
 | M10 | M10-T1 (packages/queue) | **SELESAI** | Commit `b5be26e`. 6 queue definitions, Zod payload schemas per 11_ASYNC_JOBS.md §5, DLQ helper, concurrency/retry options. |
 | M10 | M10-T2 (scheduler) | **SELESAI** | Commit `b5be26e`. Outbox relay 500ms (SKIP LOCKED, mapping §3, delayed expire-reservation, retry backoff 2^min(n,6), FAILED at 20); 7 repeatable jobs §4; /health + /metrics :9101. |
 | M10 | M10-T3 (workers) | **SELESAI** | Commit `b5be26e`. Workers queue-admission/reservation-lifecycle/notifications/maintenance/ticket-issuance; DLQ listener; graceful shutdown 25s; /health + /metrics :9102. E2E: relay PUBLISHED, expire-reservation EXPIRED + inventory restore + outbox, notifications in-app rows dedupe, SIGTERM clean exit. |
