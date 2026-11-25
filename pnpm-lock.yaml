@@ -280,6 +280,9 @@ importers:
       '@ticketrush/queue':
         specifier: workspace:*
         version: link:../../packages/queue
+      '@ticketrush/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       bullmq:
         specifier: ^5.58.5
         version: 5.81.6

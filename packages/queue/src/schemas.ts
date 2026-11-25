@@ -51,6 +51,8 @@ export const SendWebPushPayloadSchema = z.object({
   body: z.string(),
   actionUrl: z.string(),
   correlationId: z.string(),
+  // Carried for Prometheus labelling (docs/17 §3.2 notifications_sent_total).
+  eventType: z.string().optional(),
 });
 
 // send-email

@@ -19,6 +19,7 @@
     "@ticketrush/queue": "workspace:*",
     "bullmq": "^5.58.5",
     "drizzle-orm": "^0.45.4",
-    "ioredis": "^6.1.0"
+    "ioredis": "^6.1.0",
+    "@ticketrush/shared": "workspace:*"
   }
 }

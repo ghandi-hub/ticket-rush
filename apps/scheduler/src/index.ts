@@ -4,6 +4,15 @@ import http from 'node:http';
 import { Queue } from 'bullmq';
 import { QUEUE_NAMES, createQueueConnection } from '@ticketrush/queue';
 import { createRelayQueues, startOutboxRelay, type OutboxRelayHandle } from './outbox-relay.js';
+import {
+  registry,
+  startDefaultMetrics,
+  queueWaitingLength,
+  queueActiveAdmissions,
+  outboxPendingCount,
+} from '@ticketrush/shared';
+import { sql, eq, and } from 'drizzle-orm';
+import { db, queueEntries, queueAdmissions, outboxEvents } from '@ticketrush/db';
 
 const REDIS_URL = process.env.REDIS_URL ?? 'redis://localhost:6379';
 const METRICS_PORT = Number(process.env.METRICS_PORT ?? 9101);
@@ -88,8 +97,42 @@ async function upsertRepeatableJobs(): Promise<void> {
 const relay: OutboxRelayHandle = startOutboxRelay(relayQueues);
 
 const startedAt = Date.now();
+startDefaultMetrics();
 
-const server = http.createServer((req, res) => {
+// Gauge refresh every 15s (docs/17 §3.2/§3.3).
+const gaugeTimer = setInterval(() => void refreshGauges(), 15_000);
+
+async function refreshGauges(): Promise<void> {
+  try {
+    const waitingRows = await db
+      .select({ eventId: queueEntries.eventId, value: sql<number>`count(*)::int` })
+      .from(queueEntries)
+      .where(eq(queueEntries.status, 'WAITING'))
+      .groupBy(queueEntries.eventId);
+    for (const row of waitingRows) {
+      queueWaitingLength.set({ event_id: row.eventId }, Number(row.value));
+    }
+    const activeRows = await db
+      .select({ eventId: queueAdmissions.eventId, value: sql<number>`count(*)::int` })
+      .from(queueAdmissions)
+      .where(and(eq(queueAdmissions.status, 'ACTIVE'), sql`${queueAdmissions.expiresAt} > NOW()`))
+      .groupBy(queueAdmissions.eventId);
+    for (const row of activeRows) {
+      queueActiveAdmissions.set({ event_id: row.eventId }, Number(row.value));
+    }
+    const pendingRows = await db
+      .select({ value: sql<number>`count(*)::int` })
+      .from(outboxEvents)
+      .where(eq(outboxEvents.status, 'PENDING'));
+    outboxPendingCount.set(Number(pendingRows[0]?.value ?? 0));
+  } catch {
+    // DB hiccup: keep last known values.
+  }
+}
+
+void refreshGauges();
+
+const server = http.createServer(async (req, res) => {
   const url = req.url ?? '';
   if (url === '/health/live' || url === '/health/ready') {
     res.writeHead(200, { 'content-type': 'application/json' });
@@ -97,20 +140,9 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (url === '/metrics') {
-    const uptimeSeconds = ((Date.now() - startedAt) / 1000).toFixed(3);
-    const body = [
-      `# HELP process_uptime_seconds Process uptime in seconds`,
-      `# TYPE process_uptime_seconds gauge`,
-      `process_uptime_seconds ${uptimeSeconds}`,
-      `# HELP events_published_total Outbox events successfully enqueued`,
-      `# TYPE events_published_total counter`,
-      `events_published_total ${relay.metrics.eventsPublishedTotal}`,
-      `# HELP events_failed_total Outbox events moved to FAILED`,
-      `# TYPE events_failed_total counter`,
-      `events_failed_total ${relay.metrics.eventsFailedTotal}`,
-      '',
-    ].join('\n');
-    res.writeHead(200, { 'content-type': 'text/plain; version=0.0.4' });
+    void refreshGauges();
+    const body = await registry.metrics();
+    res.writeHead(200, { 'content-type': registry.contentType });
     res.end(body);
     return;
   }
@@ -132,6 +164,7 @@ console.log(`[scheduler] running (redis=${REDIS_URL})`);
 async function shutdown(signal: string): Promise<void> {
   console.log(`[scheduler] ${signal} received, shutting down`);
   try {
+    clearInterval(gaugeTimer);
     await relay.stop();
     server.close();
     await Promise.all([

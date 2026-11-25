@@ -3,7 +3,19 @@ import http from 'node:http';
 import { createHash, randomBytes } from 'node:crypto';
 import { and, asc, eq, lte, sql } from 'drizzle-orm';
 import { Worker, Queue, type Job } from 'bullmq';
-import { encryptAdmissionToken } from '@ticketrush/shared';
+import {
+  encryptAdmissionToken,
+  registry,
+  startDefaultMetrics,
+  workerJobDuration,
+  bullmqQueueJobs,
+  dlqJobsTotal,
+  outboxPendingCount,
+  reservationsExpiredTotal,
+  ticketsIssuedTotal,
+  notificationsSentTotal,
+  queueAdmissionsTotal,
+} from '@ticketrush/shared';
 import {
   db,
   events,
@@ -125,6 +137,7 @@ async function admitBatchForEvent(eventId: string): Promise<number> {
       });
     }
 
+    queueAdmissionsTotal.inc({ event_id: eventId }, candidates.length);
     return candidates.length;
   });
 }
@@ -367,26 +380,47 @@ const notificationsWorker = new Worker(
 // DLQ listeners + metrics
 
 const startedAt = Date.now();
-const processedTotal = new Map<string, number>();
-let deadLetterTotal = 0;
-// Outbox publish counters live in the scheduler relay; here we count
-// outbox rows by status so /metrics still exposes published/failed totals.
-let outboxPublishedTotal = 0;
-let outboxFailedTotal = 0;
+startDefaultMetrics();
+
 try {
-  const publishedRows = await db
+  const pendingRows = await db
     .select({ value: sql<number>`count(*)::int` })
     .from(outboxEvents)
-    .where(eq(outboxEvents.status, 'PUBLISHED'));
-  outboxPublishedTotal = Number(publishedRows[0]?.value ?? 0);
-  const failedRows = await db
-    .select({ value: sql<number>`count(*)::int` })
-    .from(outboxEvents)
-    .where(eq(outboxEvents.status, 'FAILED'));
-  outboxFailedTotal = Number(failedRows[0]?.value ?? 0);
+    .where(eq(outboxEvents.status, 'PENDING'));
+  outboxPendingCount.set(Number(pendingRows[0]?.value ?? 0));
 } catch {
-  // DB unreachable at boot: metrics endpoint will report 0 until next scrape.
+  // DB unreachable at boot: gauge stays at its last value.
 }
+
+// BullMQ queue gauges, refreshed every 15s (docs/17 §3.3).
+const gaugeQueues = Object.values(QUEUE_NAMES).map(
+  (name) => new Queue(name, { connection: createQueueConnection(REDIS_URL) }),
+);
+
+async function refreshQueueGauges(): Promise<void> {
+  for (const q of gaugeQueues) {
+    try {
+      const counts = await q.getJobCounts('waiting', 'active', 'delayed', 'failed');
+      for (const state of ['waiting', 'active', 'delayed', 'failed'] as const) {
+        bullmqQueueJobs.set({ queue: q.name, state }, counts[state] ?? 0);
+      }
+    } catch {
+      // Redis hiccup: keep previous values.
+    }
+  }
+  try {
+    const pendingRows = await db
+      .select({ value: sql<number>`count(*)::int` })
+      .from(outboxEvents)
+      .where(eq(outboxEvents.status, 'PENDING'));
+    outboxPendingCount.set(Number(pendingRows[0]?.value ?? 0));
+  } catch {
+    // keep last known value
+  }
+}
+
+void refreshQueueGauges();
+const gaugeTimer = setInterval(() => void refreshQueueGauges(), 15_000);
 
 for (const [w, queueName] of [
   [worker, QUEUE_NAMES.QUEUE_ADMISSION],
@@ -398,12 +432,25 @@ for (const [w, queueName] of [
 ] as const) {
   attachDlqListener(w, queueName);
   w.on('completed', (job) => {
-    const key = `${queueName}:${job.name}`;
-    processedTotal.set(key, (processedTotal.get(key) ?? 0) + 1);
+    const started = job.processedOn ?? job.timestamp;
+    const finished = job.finishedOn ?? Date.now();
+    workerJobDuration.observe(
+      { queue: queueName, job_name: job.name, outcome: 'success' },
+      Math.max(0, finished - started) / 1000,
+    );
   });
   w.on('failed', (job, err) => {
     console.error(`[worker] job ${queueName}/${job?.name ?? '?'} failed (attempt ${job?.attemptsMade ?? 0})`, err.message);
-    if (job && job.attemptsMade >= (job.opts.attempts ?? 1)) deadLetterTotal += 1;
+    if (!job) return;
+    const started = job.processedOn ?? job.timestamp;
+    const finished = job.finishedOn ?? Date.now();
+    workerJobDuration.observe(
+      { queue: queueName, job_name: job.name, outcome: 'failed' },
+      Math.max(0, finished - started) / 1000,
+    );
+    if (job.attemptsMade >= (job.opts.attempts ?? 1)) {
+      dlqJobsTotal.inc({ queue: queueName, job_name: job.name });
+    }
   });
 }
 
@@ -422,42 +469,13 @@ const server = http.createServer(async (req, res) => {
   const url = req.url ?? '';
   if (url === '/health/live' || url === '/health/ready') {
     res.writeHead(200, { 'content-type': 'application/json' });
-    res.end(JSON.stringify({ status: 'ok' }));
+    res.end(JSON.stringify({ status: 'ok', uptimeSeconds: (Date.now() - startedAt) / 1000 }));
     return;
   }
   if (url === '/metrics') {
-    // Refresh outbox counters on each scrape so they are not stale.
-    try {
-      const publishedRows = await db.select({ value: sql<number>`count(*)::int` }).from(outboxEvents).where(eq(outboxEvents.status, 'PUBLISHED'));
-      outboxPublishedTotal = Number(publishedRows[0]?.value ?? 0);
-      const failedRows = await db.select({ value: sql<number>`count(*)::int` }).from(outboxEvents).where(eq(outboxEvents.status, 'FAILED'));
-      outboxFailedTotal = Number(failedRows[0]?.value ?? 0);
-    } catch { /* keep last known values */ }
-    const lines: string[] = [
-      '# HELP process_uptime_seconds Process uptime in seconds',
-      '# TYPE process_uptime_seconds gauge',
-      `process_uptime_seconds ${((Date.now() - startedAt) / 1000).toFixed(3)}`,
-      '# HELP ticketrush_worker_processed_total Jobs processed',
-      '# TYPE ticketrush_worker_processed_total counter',
-    ];
-    for (const [key, value] of processedTotal) {
-      const [queue, job] = key.split(':');
-      lines.push(`ticketrush_worker_processed_total{queue="${queue}",job="${job}"} ${value}`);
-    }
-    lines.push(
-      '# HELP ticketrush_dlq_jobs_total Jobs moved to dead-letter queue',
-      '# TYPE ticketrush_dlq_jobs_total counter',
-      `ticketrush_dlq_jobs_total ${deadLetterTotal}`,
-      '# HELP ticketrush_outbox_published_total Outbox events published',
-      '# TYPE ticketrush_outbox_published_total counter',
-      `ticketrush_outbox_published_total ${outboxPublishedTotal}`,
-      '# HELP ticketrush_outbox_failed_total Outbox events failed',
-      '# TYPE ticketrush_outbox_failed_total counter',
-      `ticketrush_outbox_failed_total ${outboxFailedTotal}`,
-      '',
-    );
-    res.writeHead(200, { 'content-type': 'text/plain; version=0.0.4' });
-    res.end(lines.join('\n'));
+    void refreshQueueGauges();
+    res.writeHead(200, { 'content-type': registry.contentType });
+    res.end(await registry.metrics());
     return;
   }
   res.writeHead(404, { 'content-type': 'application/json' });

@@ -1,5 +1,6 @@
 import { and, asc, eq, lte, inArray, sql } from 'drizzle-orm';
 import { db, orders, outboxEvents, reservations, reservationItems, seats, ticketCategories } from '@ticketrush/db';
+import { reservationsExpiredTotal } from '@ticketrush/shared';
 
 const BATCH_SIZE = 50;
 
@@ -85,6 +86,7 @@ async function releaseReservation(
     status: 'PENDING',
   });
 
+  reservationsExpiredTotal.inc({ event_id: reservation.eventId });
   return 1;
 }
 

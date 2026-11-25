@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { asc, eq } from 'drizzle-orm';
 import { generateTicketCode, signTicketQr } from '@ticketrush/shared';
 import { db, orders, outboxEvents, reservationItems, tickets, users } from '@ticketrush/db';
+import { ticketsIssuedTotal } from '@ticketrush/shared';
 
 export async function issueTicketsForOrder(orderId: string): Promise<number> {
   const hmacKey = process.env.TICKET_QR_HMAC_KEY;
@@ -84,6 +85,7 @@ export async function issueTicketsForOrder(orderId: string): Promise<number> {
       status: 'PENDING',
     });
 
+    ticketsIssuedTotal.inc({ event_id: order.eventId }, rowsToInsert.length);
     return rowsToInsert.length;
   });
 }

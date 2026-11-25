@@ -28,6 +28,7 @@ import {
   sendWebPushNotification,
 } from '@ticketrush/notifications';
 import type { NotificationEventType } from '@ticketrush/notifications';
+import { notificationsSentTotal } from '@ticketrush/shared';
 
 const REDIS_URL = process.env.REDIS_URL ?? 'redis://localhost:6379';
 
@@ -86,6 +87,7 @@ export async function dispatchNotification(
     })
     .returning({ id: notifications.id });
   const notificationId = inserted[0]!.id;
+  notificationsSentTotal.inc({ channel: 'in_app', event_type: parsed.eventType, outcome: 'sent' });
 
   // 2. Load preferences (missing row = defaults).
   const [prefs] = await db
@@ -99,6 +101,7 @@ export async function dispatchNotification(
   const pushPayload = {
     notificationId,
     userId: parsed.userId,
+    eventType: parsed.eventType,
     title: rendered.title,
     body: rendered.body,
     actionUrl: rendered.actionUrl,
@@ -211,6 +214,7 @@ export async function sendWebPush(
       .update(pushSubscriptions)
       .set({ isActive: false, updatedAt: new Date() })
       .where(eq(pushSubscriptions.id, parsed.subscriptionId));
+    notificationsSentTotal.inc({ channel: 'web_push', event_type: parsed.eventType, outcome: 'subscription_gone' });
     return { delivered: false };
   }
 
@@ -219,6 +223,11 @@ export async function sendWebPush(
     .set({ lastUsedAt: new Date(), updatedAt: new Date() })
     .where(eq(pushSubscriptions.id, parsed.subscriptionId));
 
+  notificationsSentTotal.inc({
+    channel: 'web_push',
+    event_type: parsed.eventType,
+    outcome: result.delivered ? 'sent' : 'failed',
+  });
   return { delivered: result.delivered };
 }
 
@@ -237,5 +246,10 @@ export async function sendEmail(
   if (result.skipped) {
     return { skipped: true };
   }
+  notificationsSentTotal.inc({
+    channel: 'email',
+    event_type: parsed.templateName,
+    outcome: 'sent',
+  });
   return { messageId: result.messageId };
 }
