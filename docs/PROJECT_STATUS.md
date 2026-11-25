@@ -2,7 +2,7 @@
 
 > **Last Updated:** 2026-11-25  
 > **Documentation Version:** 1.0.0  
-> **Implementation Phase:** Milestone 8 In Progress (M1-T1 s/d M9-T1 SELESAI)  
+> **Implementation Phase:** Milestone 8 In Progress (M1-T1 s/d M10-T3 SELESAI)  
 
 ---
 
@@ -15,6 +15,9 @@
 | M2 | M2-T2 (Seed & Shared Validation) | **SELESAI** | Seed idempotent (2x, 3 users/2 events/100 seats), unit test shared 20/20 lulus, typecheck 8/8. |
 | M3 | M3-T1 (Auth: Register & Login) | **SELESAI** | Typecheck 10/10. `/health/live` dan `/health/ready` 200 (postgres+redis up). Auth flow end-to-end via curl: register 201, login 200 (cookie `tr_session` HttpOnly), me 200, logout 200, me setelah logout 401 (session revoked). |
 | M3 | M3-T2 (Auth: Session & Logout) | **SELESAI** | Tercover verifikasi M3-T1: logout mencabut session, `me` setelah logout 401 (session revoked). |
+| M10 | M10-T1 (packages/queue) | **SELESAI** | Commit `b5be26e`. 6 queue definitions, Zod payload schemas per 11_ASYNC_JOBS.md §5, DLQ helper, concurrency/retry options. |
+| M10 | M10-T2 (scheduler) | **SELESAI** | Commit `b5be26e`. Outbox relay 500ms (SKIP LOCKED, mapping §3, delayed expire-reservation, retry backoff 2^min(n,6), FAILED at 20); 7 repeatable jobs §4; /health + /metrics :9101. |
+| M10 | M10-T3 (workers) | **SELESAI** | Commit `b5be26e`. Workers queue-admission/reservation-lifecycle/notifications/maintenance/ticket-issuance; DLQ listener; graceful shutdown 25s; /health + /metrics :9102. E2E: relay PUBLISHED, expire-reservation EXPIRED + inventory restore + outbox, notifications in-app rows dedupe, SIGTERM clean exit. |
 | M9 | M9-T1 (E-Ticket Issuance) | **SELESAI** | Commit `f050b7c`. issueTicketsForOrder per 10_CONCURRENCY.md §6 (idempoten, onConflictDoNothing, outbox ticket.issued); worker issue-tickets (conc 5) + ticket-sweep sweep 60s; payments enqueue post-commit (jobId tanpa colon); api tickets module (list/detail/download json+html/check-in admin dengan qr verify HMAC + audit). E2E: 3 tiket ISSUED, qrPayload terverifikasi, check-in idempoten, wrong QR 422, access control 404. |
 | M8 | M8-T1 (Orders + Payment Simulation) | **SELESAI** | Commit feature M8. orders module: checkout (idempotent, PENDING_PAYMENT), GET orders/detail/admin, cancel (release seats+inventori), payments/simulate (SUCCEEDED/FAILED/DELAYED_SUCCESS, atomic PAID+CONFIRMED+SOLD+CONSUMED+COMPLETED+outbox order.paid), refund-simulate (ADMIN, REFUNDED + release + audit). E2E: checkout+replay 201, FAILED 200, SUCCEEDED atomic side-effects, re-pay 422, refund 200 (kuota 98-100), cancel 200, DELAYED 3.06s, admin list 200. |
 | M7 | M7-T1 (Idempotency Module) | **SELESAI** | Commit `62f5e87`. `idempotency.service.ts`: acquireOrReplay (conflict handling, payload mismatch 422, in-flight 409, replay COMPLETED), complete, releaseOnFailure — sesuai `10_CONCURRENCY.md` §5. |
