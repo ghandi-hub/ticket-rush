@@ -2,7 +2,7 @@
 
 > **Last Updated:** 2026-11-25  
 > **Documentation Version:** 1.0.0  
-> **Implementation Phase:** Milestone 2 In Progress (M1-T1, M2-T1, M2-T2 SELESAI)  
+> **Implementation Phase:** Milestone 3 In Progress (M1-T1, M2-T1, M2-T2, M3-T1, M3-T2 SELESAI)  
 
 ---
 
@@ -13,6 +13,8 @@
 | M1 | M1-T1 (Environment & Tooling Setup) | **SELESAI** | Commit `c521b7d`. Semua acceptance criteria terpenuhi: `pnpm install` sukses, `pnpm typecheck` exit 0, `docker compose dev up` dengan 3 container healthy (`ticketrush-postgres` di host port 5433, `ticketrush-redis`, `ticketrush-mailpit`). |
 | M2 | M2-T1 (Database Schema & Migrations) | **SELESAI** | 18 tabel + 14 enum terbuat di `ticketrush-postgres`, 6 migrasi berjalan. |
 | M2 | M2-T2 (Seed & Shared Validation) | **SELESAI** | Seed idempotent (2x, 3 users/2 events/100 seats), unit test shared 20/20 lulus, typecheck 8/8. |
+| M3 | M3-T1 (Auth: Register & Login) | **SELESAI** | Typecheck 10/10. `/health/live` dan `/health/ready` 200 (postgres+redis up). Auth flow end-to-end via curl: register 201, login 200 (cookie `tr_session` HttpOnly), me 200, logout 200, me setelah logout 401 (session revoked). |
+| M3 | M3-T2 (Auth: Session & Logout) | **SELESAI** | Tercover verifikasi M3-T1: logout mencabut session, `me` setelah logout 401 (session revoked). |
 
 ### Catatan Penyimpangan
 
