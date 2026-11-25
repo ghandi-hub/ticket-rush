@@ -2,7 +2,7 @@
 
 > **Last Updated:** 2026-11-25  
 > **Documentation Version:** 1.0.0  
-> **Implementation Phase:** Milestone 5 In Progress (M1-T1, M2-T1, M2-T2, M3-T1, M3-T2, M4-T1, M5-T1 SELESAI)  
+> **Implementation Phase:** Milestone 6 In Progress (M1-T1, M2-T1, M2-T2, M3-T1, M3-T2, M4-T1, M5-T1, M6-T1 SELESAI)  
 
 ---
 
@@ -15,6 +15,7 @@
 | M2 | M2-T2 (Seed & Shared Validation) | **SELESAI** | Seed idempotent (2x, 3 users/2 events/100 seats), unit test shared 20/20 lulus, typecheck 8/8. |
 | M3 | M3-T1 (Auth: Register & Login) | **SELESAI** | Typecheck 10/10. `/health/live` dan `/health/ready` 200 (postgres+redis up). Auth flow end-to-end via curl: register 201, login 200 (cookie `tr_session` HttpOnly), me 200, logout 200, me setelah logout 401 (session revoked). |
 | M3 | M3-T2 (Auth: Session & Logout) | **SELESAI** | Tercover verifikasi M3-T1: logout mencabut session, `me` setelah logout 401 (session revoked). |
+| M6 | M6-T1 (Admission System) | **SELESAI** | Commit `fa0de58`. Worker `admit-batch` (FIFO `FOR UPDATE SKIP LOCKED`, slot = min(batch, maxActiveAdmissions - activeCount), token 64-hex + sha256 + AES-256-GCM, outbox `queue.admitted`), worker `expire-admissions` (EXPIRED + clear token), scheduler repeatable 10s/30s, admin `GET .../queue/stats` + `PATCH .../queue/config` (audit `queue.config.update`), outbox helper. E2E: admit-batch WAITING->ADMITTED + token + outbox; expire-admissions EXPIRED + entry EXPIRED; stats/config live. Typecheck 11/11. |
 | M5 | M5-T1 (Virtual Waiting Room: Queue Core API) | **SELESAI** | Commit `342f23b`. Modul `queue` lengkap: `POST /events/:id/queue/join` (idempotent BR-011, tx + `FOR UPDATE` pada events, `Idempotency-Key` + request-hash replay check), `GET /events/:id/queue/status` (posisi = queueNumber - admittedSeq - 1, ETA = ceil(ahead/rate)*60, Redis cache TTL 3s), `POST /queue/heartbeat`, `DELETE /queue/leave` (revoke admission + LEFT), `POST /events/:id/admission/verify` (sha256 token lookup, 403 `ADMISSION_INVALID`). Fix CSRF header (`x-requested-with`), tambah `ADMISSION_ENCRYPTION_KEY` + ioredis. E2E: join 201, rejoin 200, status positionAhead/ETA benar, heartbeat ack, leave LEFT lalu 404, admission verify valid 200 / invalid 403. Typecheck lulus, shared tests 20/20. |
 | M4 | M4-T1 (Event & Inventory Management) | **SELESAI** | Commit `14fe3d3`. Modul `audit` + `events` lengkap. Verifikasi E2E: admin create event 201, update 200, publish 200 (dengan precondition cek kategori), illegal transition `PUBLISHED -> DRAFT` 422 `INVALID_STATE_TRANSITION`, bulk seats 201 (340 kursi), category create/update 200, seat block/unblock 200, public `GET /events` + detail + seats 200, audit_logs terisi (5 entri). Typecheck lulus. Bug fix: `requireRole` tanpa `requireAuth` sebelumnya menyebabkan admin route selalu 401. |
 
