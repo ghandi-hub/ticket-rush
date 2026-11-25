@@ -34,7 +34,15 @@
     payments: Array<{ id: string; status: string; amount: number }>;
   }
 
-  const STATUSES = ['', 'PENDING_PAYMENT', 'PAID', 'TICKETS_ISSUED', 'FAILED', 'CANCELLED', 'REFUNDED'] as const;
+  const STATUSES = [
+    '',
+    'PENDING_PAYMENT',
+    'PAID',
+    'TICKETS_ISSUED',
+    'FAILED',
+    'CANCELLED',
+    'REFUNDED'
+  ] as const;
 
   const STATUS_VARIANT: Record<string, 'success' | 'default' | 'destructive' | 'outline' | 'secondary'> = {
     PENDING_PAYMENT: 'secondary',
