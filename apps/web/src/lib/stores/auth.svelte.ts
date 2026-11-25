@@ -11,6 +11,9 @@ export interface User {
 class AuthStore {
   currentUser = $state<User | null>(null);
   loading = $state(false);
+  /** True once /auth/me has resolved (successfully or not). Route guards must
+   * wait for this, otherwise a hard reload redirects before the session loads. */
+  initialized = $state(false);
 
   isLoggedIn = $derived(this.currentUser !== null);
 
@@ -29,6 +32,7 @@ class AuthStore {
       return null;
     } finally {
       this.loading = false;
+      this.initialized = true;
     }
   }
 

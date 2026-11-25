@@ -29,6 +29,18 @@ export const loginBodyJsonSchema = {
   },
 } as const;
 
+// All responses go through sendSuccess() (docs/06 §1.2 envelope); the JSON
+// schema must describe the envelope or fast-json-stringify strips the fields.
+export const envelopeJsonSchema = (dataSchema: Record<string, unknown>) => ({
+  type: 'object',
+  required: ['success', 'data'],
+  properties: {
+    success: { type: 'boolean' },
+    data: dataSchema,
+    meta: { type: 'object' },
+  },
+});
+
 export const userJsonSchema = {
   type: 'object',
   properties: {

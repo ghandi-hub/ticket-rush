@@ -5,6 +5,7 @@ import { sendSuccess } from '../../lib/envelope.js';
 import { requireAuth } from './auth.middleware.js';
 import { login, logout, register, toPublicUser } from './auth.service.js';
 import {
+  envelopeJsonSchema,
   loginBodyJsonSchema,
   registerBodyJsonSchema,
   userJsonSchema,
@@ -26,7 +27,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     {
       schema: {
         body: registerBodyJsonSchema,
-        response: { 201: { type: 'object', properties: { user: userJsonSchema } } },
+        response: { 201: envelopeJsonSchema({ user: userJsonSchema }) },
       },
       config: { rateLimit: { max: rlMax(10), timeWindow: '1 minute' } },
     },
@@ -50,7 +51,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     {
       schema: {
         body: loginBodyJsonSchema,
-        response: { 200: { type: 'object', properties: { user: userJsonSchema } } },
+        response: { 200: envelopeJsonSchema({ user: userJsonSchema }) },
       },
       config: { rateLimit: { max: rlMax(10), timeWindow: '1 minute' } },
     },
@@ -71,7 +72,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
 
   app.post(
     '/auth/logout',
-    { preHandler: requireAuth, schema: { response: { 200: { type: 'object', properties: { loggedOut: { type: 'boolean' } } } } } },
+    { preHandler: requireAuth, schema: { response: { 200: envelopeJsonSchema({ loggedOut: { type: 'boolean' } }) } } },
     async (req, reply) => {
       const rawToken = req.cookies[config.session.cookieName] as string;
       await logout(rawToken);
@@ -84,7 +85,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     '/auth/me',
     {
       preHandler: requireAuth,
-      schema: { response: { 200: { type: 'object', properties: { user: userJsonSchema } } } },
+      schema: { response: { 200: envelopeJsonSchema({ user: userJsonSchema }) } },
     },
     async (req, reply) => {
       if (!req.user) {

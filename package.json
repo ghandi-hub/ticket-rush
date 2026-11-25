@@ -11,7 +11,9 @@
     "dev": "turbo run dev",
     "test": "turbo run test",
     "lint": "turbo run lint",
-    "typecheck": "turbo run typecheck"
+    "typecheck": "turbo run typecheck",
+    "test:e2e": "playwright test",
+    "test:concurrency": "vitest run --config vitest.concurrency.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

@@ -18,7 +18,7 @@ export const config = {
     'postgresql://ticketrush:ticketrush@localhost:5433/ticketrush',
   ),
   redisUrl: requireEnv('REDIS_URL', 'redis://localhost:6379'),
-  allowedOrigins: (process.env.ALLOWED_ORIGINS ?? 'http://localhost:3000')
+  allowedOrigins: (process.env.ALLOWED_ORIGINS ?? 'http://localhost:3000,http://127.0.0.1:5173,http://localhost:5173')
     .split(',')
     .map((o) => o.trim())
     .filter(Boolean),
