@@ -359,11 +359,15 @@ export async function updateCategory(categoryId: string, body: unknown, ctx: Adm
     // BR-006: seating_type immutable once sale started; quota floor = sold + locked.
     if (SALE_STARTED.includes(event.status)) {
       if (input.seatingType !== undefined) delete patch.seatingType;
-      if (typeof patch.totalQuantity === 'number') {
-        const floor = category.totalQuantity - category.availableQuantity;
-        if ((patch.totalQuantity as number) < floor) {
-          throw new ApiError(422, ERROR_CODES.INSUFFICIENT_INVENTORY, `totalQuantity cannot be reduced below ${floor} (already sold/locked)`);
-        }
+    }
+    if (typeof patch.totalQuantity === 'number') {
+      const floor = category.totalQuantity - category.availableQuantity;
+      if ((patch.totalQuantity as number) < floor) {
+        throw new ApiError(422, ERROR_CODES.INSUFFICIENT_INVENTORY, `totalQuantity cannot be reduced below ${floor} (already sold/locked)`);
+      }
+      const delta = (patch.totalQuantity as number) - category.totalQuantity;
+      if (delta !== 0) {
+        patch.availableQuantity = category.availableQuantity + delta;
       }
     }
 

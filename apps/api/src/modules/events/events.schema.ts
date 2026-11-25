@@ -27,6 +27,7 @@ export const categoryUpdateSchema = z.object({
   seatingType: z.enum(['SEATED', 'GENERAL_ADMISSION']).optional(),
   priceAmount: z.number().int().min(0).max(1_000_000_000_000).optional(),
   maxPerUser: z.number().int().min(1).max(10).optional(),
+  totalQuantity: z.number().int().min(1).max(1_000_000).optional(),
   sortOrder: z.number().int().optional(),
 });
 
