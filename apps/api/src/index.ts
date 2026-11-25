@@ -17,6 +17,7 @@ import { reservationRoutes } from './modules/reservations/reservations.routes.js
 import { orderRoutes } from './modules/orders/orders.routes.js';
 import { registerTicketsRoutes } from './modules/tickets/tickets.routes.js';
 import { notificationRoutes } from './modules/notifications/notifications.routes.js';
+import { dashboardRoutes } from './modules/dashboard/dashboard.routes.js';
 
 async function main(): Promise<void> {
   const app = Fastify({
@@ -46,6 +47,7 @@ async function main(): Promise<void> {
       await v1.register(orderRoutes);
       await v1.register(registerTicketsRoutes);
       await v1.register(notificationRoutes);
+      await v1.register(dashboardRoutes);
     },
     { prefix: '/api/v1' },
   );
