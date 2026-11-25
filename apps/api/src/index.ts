@@ -10,6 +10,7 @@ import { registerCsrf } from './plugins/csrf.js';
 import { registerErrorHandler } from './plugins/error-handler.js';
 import { registerHealth } from './plugins/health.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
+import { eventRoutes } from './modules/events/events.routes.js';
 
 async function main(): Promise<void> {
   const app = Fastify({
@@ -32,6 +33,7 @@ async function main(): Promise<void> {
   await app.register(
     async (v1) => {
       await v1.register(authRoutes);
+      await v1.register(eventRoutes);
     },
     { prefix: '/api/v1' },
   );
