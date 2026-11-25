@@ -313,21 +313,30 @@ export async function addCategory(eventId: string, body: unknown, ctx: AdminCont
     if (event.status === 'CLOSED' || event.status === 'CANCELLED') {
       throw new ApiError(422, ERROR_CODES.VALIDATION_ERROR, `Cannot add categories to a ${event.status} event`);
     }
-    const category = await repo.insertCategory(
-      {
-        eventId: event.id,
-        name: input.name,
-        description: input.description ?? '',
-        seatingType: input.seatingType,
-        priceAmount: input.priceAmount,
-        currency: input.currency ?? 'IDR',
-        totalQuantity: input.totalQuantity,
-        availableQuantity: input.totalQuantity,
-        maxPerUser: input.maxPerUser ?? 4,
-        sortOrder: input.sortOrder ?? 0,
-      },
-      tx,
-    );
+    const category = await repo
+      .insertCategory(
+        {
+          eventId: event.id,
+          name: input.name,
+          description: input.description ?? '',
+          seatingType: input.seatingType,
+          priceAmount: input.priceAmount,
+          currency: input.currency ?? 'IDR',
+          totalQuantity: input.totalQuantity,
+          availableQuantity: input.totalQuantity,
+          maxPerUser: input.maxPerUser ?? 4,
+          sortOrder: input.sortOrder ?? 0,
+        },
+        tx,
+      )
+      .catch((err: unknown) => {
+        // idx_categories_event_name: a duplicate name for the same event is a
+        // client conflict, not a server fault.
+        if (typeof err === 'object' && err !== null && (err as { code?: string }).code === '23505') {
+          throw ApiError.conflict('A category with this name already exists for this event');
+        }
+        throw err;
+      });
     await writeAuditLog(tx, {
       actorUserId: ctx.actorUserId,
       action: 'CATEGORY_CREATE',
