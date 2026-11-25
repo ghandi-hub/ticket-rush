@@ -1,0 +1,63 @@
+# TicketRush — Project & Documentation Status
+
+> **Last Updated:** 2026-11-25  
+> **Documentation Version:** 1.0.0  
+> **Implementation Phase:** Ready for AI Coding Agent Execution (Milestone 1)  
+
+---
+
+## 1. Documentation Status Summary
+
+- **Overall Status:** `COMPLETE & AUDITED`
+- **Completed Documents:** 21/21 kelompok dokumen + `README.md` + `PROJECT_STATUS.md` (total `31` file Markdown):
+  - `00_PROJECT_OVERVIEW.md` .. `03_TDD.md` (4 file)
+  - `adr/ADR-001` .. `adr/ADR-009` (9 file)
+  - `05_DATABASE.md` .. `20_CODING_AGENT_GUIDE.md` (16 file)
+  - `README.md` & `PROJECT_STATUS.md` (2 file)
+- **Pending Documents:** `0` (seluruh dokumen selesai).
+
+---
+
+## 2. Active Assumptions Register
+
+| ID | Asumsi | Alasan | Dampak | Perlu Konfirmasi? |
+| :--- | :--- | :--- | :--- | :---: |
+| **ASM-01** | Home server Ubuntu memiliki minimal `4 vCPU`, `8 GB RAM`, `50 GB SSD`. | Profil umum mini PC / home server. | Menentukan memory limits di `18_DEPLOYMENT.md` (total alokasi ~5.8 GB) dan max connections PostgreSQL (`100`). | Ya (jika spesifikasi server aktual lebih kecil) |
+| **ASM-02** | Mata uang default adalah `IDR` (`BIGINT` tanpa desimal). | Lokasi pengguna & menghindari floating-point error. | Semua kolom harga menggunakan `BIGINT` + `currency = 'IDR'`. | Tidak |
+| **ASM-03** | Batas default tiket per user per event adalah `4` (`max_tickets_per_user`). | Mencegah monopoli inventori pada simulasi ticket war. | Ditegakkan pada `BR-014` dan dapat diubah per event oleh Admin. | Tidak |
+| **ASM-04** | Email lokal/simulasi menggunakan **Mailpit** (`mailpit:1025`), dapat diganti ke SMTP nyata via `.env`. | Menghindari ketergantungan layanan SMTP berbayar saat pengujian & k6. | Tidak ada pengiriman email keluar yang gagal akibat limit SMTP saat load test. | Tidak |
+| **ASM-05** | Seluruh angka latensi p95/p99 pada `02_SRS.md` & `16_LOAD_TESTING.md` adalah **target awal**, bukan klaim hasil uji sebelum `k6` dijalankan. | Kejujuran teknis & keterbatasan home server. | Hasil aktual wajib dicatat di `tests/load/reports/` setelah M15 dijalankan. | Tidak |
+
+---
+
+## 3. Open Decisions (Non-Blocking Defaults Applied)
+
+Semua keputusan kritis telah dikunci dengan *safe defaults* sehingga Coding Agent tidak perlu berhenti. Daftar berikut hanya bersifat opsional untuk konfirmasi pemilik proyek sebelum rilis produksi:
+1. **Domain Publik Cloudflare Tunnel (`PUBLIC_APP_URL`):** Default `.env.example` menggunakan placeholder `https://ticketrush.example.com`; ganti dengan domain Cloudflare Anda saat deployment M16.
+2. **SMTP Produksi:** Default menggunakan `Mailpit` internal; jika ingin mengirim email ke kotak masuk Gmail sungguhan saat demo, isi kredensial SMTP di `.env`.
+3. **Akses Publik Grafana (`/grafana`):** Disarankan menambahkan policy **Cloudflare Access** di Cloudflare Zero Trust selain login internal Grafana.
+
+---
+
+## 4. Known Risks & Mitigations
+
+| Risk ID | Risiko | Mitigasi dalam Spesifikasi |
+| :--- | :--- | :--- |
+| **RSK-01** | Exhaustion koneksi PostgreSQL saat `10.000 VU` mengakses Waiting Room. | Polling status antrean di-cache di Redis (TTL 3s) dan Virtual Waiting Room membatasi pembeli aktif via `max_active_admissions` (`ADR-005`, `18_DEPLOYMENT.md`). |
+| **RSK-02** | Redis kehabisan memori akibat cache tanpa batas sehingga BullMQ menolak job (`noeviction`). | Semua cache non-BullMQ wajib memiliki TTL eksplisit dan Redis dipantau lewat alert `RedisMemoryHigh` (`17_OBSERVABILITY.md`). |
+| **RSK-03** | Web Push gagal terkirim pada perangkat iOS non-PWA atau browser dengan izin ditolak. | Sistem menyimpan In-App Notification, menyediakan Email Fallback untuk event kritis, dan menampilkan info keterbatasan secara transparan di UI (`12_NOTIFICATIONS.md`). |
+| **RSK-04** | Deadlock PostgreSQL saat pemilihan multi-kursi secara paralel. | Seluruh penguncian mengikuti Canonical Lock Order (`ORDER BY id ASC FOR UPDATE`) + `lock_timeout = 3000ms` (`10_CONCURRENCY.md`). |
+
+---
+
+## 5. Last Consistency Audit
+
+- **Audit Date:** 2026-11-25
+- **Audit Scope:** Seluruh 31 file dokumentasi (`docs/` dan `docs/adr/`).
+- **Checks Verified:**
+  - Kelengkapan seluruh 21 kelompok dokumentasi + indeks + status.
+  - Konsistensi penamaan 18 tabel PostgreSQL & 14 enum terhadap `05_DATABASE.md`.
+  - Konsistensi endpoint `/api/v1/*`, header (`Idempotency-Key`, `X-Admission-Token`, `X-Requested-With`), dan error codes terhadap `06_API_SPEC.md`.
+  - Konsistensi status & transisi pada `08_STATE_MACHINES.md`, `07_BUSINESS_RULES.md`, `09_WORKFLOWS.md`, dan `10_CONCURRENCY.md`.
+  - Validitas sintaks blok diagram Mermaid dan ketiadaan referensi file rusak atau placeholder ambigu (`TBD`/`TODO`).
+- **Audit Result:** **PASS (0 inconsistencies remaining).**
