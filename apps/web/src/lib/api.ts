@@ -18,6 +18,7 @@ interface FetchApiOptions {
   method?: string;
   body?: unknown;
   idempotencyKey?: string;
+  admissionToken?: string;
   signal?: AbortSignal;
 }
 
@@ -38,6 +39,7 @@ export async function fetchApi<T>(path: string, opts: FetchApiOptions = {}): Pro
     'X-Requested-With': 'TicketRush'
   };
   if (opts.idempotencyKey) headers['Idempotency-Key'] = opts.idempotencyKey;
+  if (opts.admissionToken) headers['x-admission-token'] = opts.admissionToken;
 
   const res = await fetch(`${API_BASE}${path}`, {
     method: opts.method ?? 'GET',
@@ -90,8 +92,13 @@ export function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
   return fetchApi<T>(path, { method: 'GET', signal });
 }
 
-export function apiPost<T>(path: string, body?: unknown, idempotencyKey?: string): Promise<T> {
-  return fetchApi<T>(path, { method: 'POST', body, idempotencyKey });
+export function apiPost<T>(
+  path: string,
+  body?: unknown,
+  idempotencyKey?: string,
+  admissionToken?: string
+): Promise<T> {
+  return fetchApi<T>(path, { method: 'POST', body, idempotencyKey, admissionToken });
 }
 
 export function apiPatch<T>(path: string, body?: unknown, idempotencyKey?: string): Promise<T> {
