@@ -6,8 +6,13 @@ const REDIS_URL = process.env.REDIS_URL ?? 'redis://localhost:6379';
 
 const ADMIT_BATCH_EVERY_MS = 10_000;
 const EXPIRE_ADMISSIONS_EVERY_MS = 30_000;
+const SWEEP_UNISSUED_EVERY_MS = 60_000;
 
 const queue = new Queue(QUEUE_NAMES.QUEUE_ADMISSION, {
+  connection: createQueueConnection(REDIS_URL),
+});
+
+const sweepQueue = new Queue(QUEUE_NAMES.TICKET_SWEEP, {
   connection: createQueueConnection(REDIS_URL),
 });
 
@@ -22,8 +27,13 @@ async function upsertRepeatableJobs(): Promise<void> {
     {},
     { repeat: { every: EXPIRE_ADMISSIONS_EVERY_MS }, jobId: 'expire-admissions' },
   );
+  await sweepQueue.add(
+    'sweep-unissued',
+    {},
+    { repeat: { every: SWEEP_UNISSUED_EVERY_MS }, jobId: 'sweep-unissued' },
+  );
   console.log(
-    `[scheduler] repeatable jobs upserted: admit-batch every ${ADMIT_BATCH_EVERY_MS}ms, expire-admissions every ${EXPIRE_ADMISSIONS_EVERY_MS}ms`,
+    `[scheduler] repeatable jobs upserted: admit-batch every ${ADMIT_BATCH_EVERY_MS}ms, expire-admissions every ${EXPIRE_ADMISSIONS_EVERY_MS}ms, sweep-unissued every ${SWEEP_UNISSUED_EVERY_MS}ms`,
   );
 }
 
@@ -37,7 +47,7 @@ console.log(`[scheduler] running (redis=${REDIS_URL})`);
 async function shutdown(signal: string): Promise<void> {
   console.log(`[scheduler] ${signal} received, closing queue`);
   try {
-    await queue.close();
+    await Promise.all([queue.close(), sweepQueue.close()]);
   } finally {
     process.exit(0);
   }

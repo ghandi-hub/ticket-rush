@@ -6,6 +6,8 @@ export const QUEUE_NAMES = {
   RESERVATION_LIFECYCLE: 'reservation-lifecycle',
   NOTIFICATIONS: 'notifications',
   MAINTENANCE: 'maintenance',
+  ISSUE_TICKETS: 'issue-tickets',
+  TICKET_SWEEP: 'ticket-sweep',
 } as const;
 
 // Recurring jobs (payloads intentionally empty for now; full payloads come
@@ -13,6 +15,10 @@ export const QUEUE_NAMES = {
 export interface AdmitBatchJobData {}
 
 export interface ExpireAdmissionsJobData {}
+
+export interface IssueTicketsJobData { orderId: string }
+
+export interface SweepUnissuedJobData {}
 
 export const JOB_NAMES = {
   ADMIT_BATCH: 'admit-batch',

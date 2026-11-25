@@ -28,6 +28,7 @@ export const config = {
       '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
     ),
   },
+  ticketQrHmacKey: requireEnv('TICKET_QR_HMAC_KEY'),
   session: {
     cookieName: 'tr_session',
     ttlDays: Number(process.env.SESSION_TTL_DAYS ?? 7),

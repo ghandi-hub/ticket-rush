@@ -19,6 +19,8 @@ import { insertOutboxEvent } from '../outbox/outbox.service.js';
 import * as idempotencyService from '../idempotency/idempotency.service.js';
 import type { StoredResponse } from '../idempotency/idempotency.service.js';
 import type { RefundSimulateInput, SimulatePaymentInput } from './orders.schema.js';
+import { Queue } from 'bullmq';
+import { QUEUE_NAMES, createQueueConnection } from '@ticketrush/queue';
 
 const PAY_SCOPE = 'POST:/api/v1/payments/simulate';
 const REFUND_SCOPE = 'POST:/api/v1/payments/{id}/refund-simulate';
@@ -251,6 +253,23 @@ export async function simulatePayment(ctx: SimulatePaymentCtx): Promise<StoredRe
       statusCode: 200,
       body: { success: true, data: result },
     };
+
+    // Enqueue e-ticket issuance only after the payment TX committed; a failure
+    // here must not fail the payment response (scheduler sweeps as backstop).
+    if (result.orderStatus === 'PAID') {
+      try {
+        const issueQueue = new Queue(QUEUE_NAMES.ISSUE_TICKETS, {
+          connection: createQueueConnection(process.env.REDIS_URL ?? 'redis://localhost:6379'),
+        });
+        await issueQueue.add('issue-tickets', { orderId: result.payment.orderId }, {
+          jobId: `issue-${result.payment.orderId}`,
+        });
+        await issueQueue.close();
+      } catch (enqueueErr) {
+        console.error(`[payments] failed to enqueue issue-tickets for order ${result.payment.orderId}`, enqueueErr);
+      }
+    }
+
     await idempotencyService.complete(ctx.userId, PAY_SCOPE, ctx.idempotencyKey, response);
     return response;
   } catch (err) {

@@ -1,16 +1,18 @@
 // BullMQ worker for the queue-admission queue (M6-T1, docs/11_ASYNC_JOBS.md §3).
 import { createHash, randomBytes } from 'node:crypto';
 import { and, asc, eq, lte, sql } from 'drizzle-orm';
-import { Worker, type Job } from 'bullmq';
+import { Worker, Queue, type Job } from 'bullmq';
 import { encryptAdmissionToken } from '@ticketrush/shared';
 import {
   db,
   events,
+  orders,
   outboxEvents,
   queueAdmissions,
   queueEntries,
 } from '@ticketrush/db';
-import { QUEUE_NAMES, createQueueConnection, type AdmitBatchJobData, type ExpireAdmissionsJobData } from '@ticketrush/queue';
+import { QUEUE_NAMES, createQueueConnection, type AdmitBatchJobData, type ExpireAdmissionsJobData, type IssueTicketsJobData, type SweepUnissuedJobData } from '@ticketrush/queue';
+import { issueTicketsForOrder } from './jobs/issue-tickets.js';
 
 const REDIS_URL = process.env.REDIS_URL ?? 'redis://localhost:6379';
 const WORKER_CONCURRENCY = Number(process.env.WORKER_CONCURRENCY ?? 2);
@@ -188,6 +190,37 @@ export async function processExpireAdmissions(_job: Job<ExpireAdmissionsJobData>
 }
 
 // ---------------------------------------------------------------------------
+// issue-tickets + ticket-sweep
+
+export async function processIssueTickets(job: Job<IssueTicketsJobData>): Promise<{ issued: number }> {
+  const issued = await issueTicketsForOrder(job.data.orderId);
+  if (issued > 0) console.log(`[issue-tickets] order ${job.data.orderId} issued ${issued}`);
+  return { issued };
+}
+
+const SWEEP_BATCH_SIZE = 50;
+
+export async function processSweepUnissued(_job: Job<SweepUnissuedJobData>): Promise<{ enqueued: number }> {
+  const rows = await db
+    .select({ id: orders.id })
+    .from(orders)
+    .where(
+      and(
+        eq(orders.status, 'PAID'),
+        sql`${orders.ticketsIssuedAt} IS NULL`,
+        sql`${orders.paidAt} < NOW() - INTERVAL '30 seconds'`,
+      ),
+    )
+    .limit(SWEEP_BATCH_SIZE);
+
+  for (const row of rows) {
+    await issueQueue.add('issue-tickets', { orderId: row.id }, { jobId: `issue-${row.id}` });
+  }
+  if (rows.length > 0) console.log(`[ticket-sweep] enqueued ${rows.length} unissued orders`);
+  return { enqueued: rows.length };
+}
+
+// ---------------------------------------------------------------------------
 // Worker bootstrap
 
 const worker = new Worker(
@@ -209,16 +242,62 @@ const worker = new Worker(
   },
 );
 
+const issueQueue = new Queue(QUEUE_NAMES.ISSUE_TICKETS, {
+  connection: createQueueConnection(REDIS_URL),
+});
+
+const issueTicketsWorker = new Worker(
+  QUEUE_NAMES.ISSUE_TICKETS,
+  async (job) => {
+    switch (job.name) {
+      case 'issue-tickets':
+        return processIssueTickets(job as Job<IssueTicketsJobData>);
+      default:
+        console.warn(`[worker] unknown job name: ${job.name} on ${QUEUE_NAMES.ISSUE_TICKETS}`);
+        return {};
+    }
+  },
+  {
+    connection: createQueueConnection(REDIS_URL),
+    concurrency: 5,
+  },
+);
+
+const ticketSweepWorker = new Worker(
+  QUEUE_NAMES.TICKET_SWEEP,
+  async (job) => {
+    switch (job.name) {
+      case 'sweep-unissued':
+        return processSweepUnissued(job as Job<SweepUnissuedJobData>);
+      default:
+        console.warn(`[worker] unknown job name: ${job.name} on ${QUEUE_NAMES.TICKET_SWEEP}`);
+        return {};
+    }
+  },
+  {
+    connection: createQueueConnection(REDIS_URL),
+    concurrency: 1,
+  },
+);
+
 worker.on('failed', (job, err) => {
+  console.error(`[worker] job ${job?.name ?? '?'} failed (attempt ${job?.attemptsMade ?? 0})`, err.message);
+});
+issueTicketsWorker.on('failed', (job, err) => {
+  console.error(`[worker] job ${job?.name ?? '?'} failed (attempt ${job?.attemptsMade ?? 0})`, err.message);
+});
+ticketSweepWorker.on('failed', (job, err) => {
   console.error(`[worker] job ${job?.name ?? '?'} failed (attempt ${job?.attemptsMade ?? 0})`, err.message);
 });
 
 console.log(`[worker] queue-admission worker running (concurrency=${WORKER_CONCURRENCY}, redis=${REDIS_URL})`);
+console.log(`[worker] issue-tickets worker running (concurrency=5, redis=${REDIS_URL})`);
+console.log(`[worker] ticket-sweep worker running (concurrency=1, redis=${REDIS_URL})`);
 
 async function shutdown(signal: string): Promise<void> {
-  console.log(`[worker] ${signal} received, closing worker`);
+  console.log(`[worker] ${signal} received, closing workers`);
   try {
-    await worker.close();
+    await Promise.all([worker.close(), issueTicketsWorker.close(), ticketSweepWorker.close(), issueQueue.close()]);
   } finally {
     process.exit(0);
   }
