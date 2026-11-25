@@ -2,7 +2,7 @@
 
 > **Last Updated:** 2026-11-25  
 > **Documentation Version:** 1.0.0  
-> **Implementation Phase:** Milestone 8 In Progress (M1-T1 s/d M8-T1 SELESAI)  
+> **Implementation Phase:** Milestone 8 In Progress (M1-T1 s/d M9-T1 SELESAI)  
 
 ---
 
@@ -15,6 +15,7 @@
 | M2 | M2-T2 (Seed & Shared Validation) | **SELESAI** | Seed idempotent (2x, 3 users/2 events/100 seats), unit test shared 20/20 lulus, typecheck 8/8. |
 | M3 | M3-T1 (Auth: Register & Login) | **SELESAI** | Typecheck 10/10. `/health/live` dan `/health/ready` 200 (postgres+redis up). Auth flow end-to-end via curl: register 201, login 200 (cookie `tr_session` HttpOnly), me 200, logout 200, me setelah logout 401 (session revoked). |
 | M3 | M3-T2 (Auth: Session & Logout) | **SELESAI** | Tercover verifikasi M3-T1: logout mencabut session, `me` setelah logout 401 (session revoked). |
+| M9 | M9-T1 (E-Ticket Issuance) | **SELESAI** | Commit `f050b7c`. issueTicketsForOrder per 10_CONCURRENCY.md §6 (idempoten, onConflictDoNothing, outbox ticket.issued); worker issue-tickets (conc 5) + ticket-sweep sweep 60s; payments enqueue post-commit (jobId tanpa colon); api tickets module (list/detail/download json+html/check-in admin dengan qr verify HMAC + audit). E2E: 3 tiket ISSUED, qrPayload terverifikasi, check-in idempoten, wrong QR 422, access control 404. |
 | M8 | M8-T1 (Orders + Payment Simulation) | **SELESAI** | Commit feature M8. orders module: checkout (idempotent, PENDING_PAYMENT), GET orders/detail/admin, cancel (release seats+inventori), payments/simulate (SUCCEEDED/FAILED/DELAYED_SUCCESS, atomic PAID+CONFIRMED+SOLD+CONSUMED+COMPLETED+outbox order.paid), refund-simulate (ADMIN, REFUNDED + release + audit). E2E: checkout+replay 201, FAILED 200, SUCCEEDED atomic side-effects, re-pay 422, refund 200 (kuota 98-100), cancel 200, DELAYED 3.06s, admin list 200. |
 | M7 | M7-T1 (Idempotency Module) | **SELESAI** | Commit `62f5e87`. `idempotency.service.ts`: acquireOrReplay (conflict handling, payload mismatch 422, in-flight 409, replay COMPLETED), complete, releaseOnFailure — sesuai `10_CONCURRENCY.md` §5. |
 | M7 | M7-T2 (Reservations / Seat Locking) | **SELESAI** | Commit `62f5e87`. `POST /reservations` algoritma §3 persis: lock_timeout 3000ms, admission gate BR-015, advisory lock (user:event) BR-014, lock categories→seats ORDER BY id ASC, totalAmount server-side, outbox `reservation.created`. `GET /reservations/:id` (+remainingSeconds), `DELETE /reservations/:id` (CANCELLED + release seats + restore kuota + cancel order PENDING_PAYMENT + outbox). E2E: create 201 GA qty2, replay 201, limit 422, no-token 403 ADMISSION_REQUIRED, invalid token 403, payload mismatch 422, GET 200, DELETE 200 restore kuota. |
