@@ -2,7 +2,19 @@
 
 > **Last Updated:** 2026-11-25  
 > **Documentation Version:** 1.0.0  
-> **Implementation Phase:** Ready for AI Coding Agent Execution (Milestone 1)  
+> **Implementation Phase:** Milestone 1 In Progress (M1-T1 SELESAI)  
+
+---
+
+## 0. Milestone Progress
+
+| Milestone | Task | Status | Catatan |
+| :--- | :--- | :--- | :--- |
+| M1 | M1-T1 (Environment & Tooling Setup) | **SELESAI** | Commit `c521b7d`. Semua acceptance criteria terpenuhi: `pnpm install` sukses, `pnpm typecheck` exit 0, `docker compose dev up` dengan 3 container healthy (`ticketrush-postgres` di host port 5433, `ticketrush-redis`, `ticketrush-mailpit`). |
+
+### Catatan Penyimpangan
+
+- **M1-T1:** Port PostgreSQL host digeser dari `5432` ke `5433` karena `5432` sudah dipakai container lain (`ali-postgres`).
 
 ---
 
