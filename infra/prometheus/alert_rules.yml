@@ -1,0 +1,64 @@
+# Alert rules per docs/17 §5.
+groups:
+  - name: ticketrush
+    rules:
+      - alert: HighApiErrorRate
+        expr: |
+          sum(rate(ticketrush_http_requests_total{status_code=~"5.."}[5m]))
+            / sum(rate(ticketrush_http_requests_total[5m])) > 0.05
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: API 5xx error rate above 5%
+
+      - alert: HighApiLatencyP95
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(ticketrush_http_request_duration_seconds_bucket[5m])) by (le)
+          ) > 1.0
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: API p95 latency above 1s
+
+      - alert: OutboxBacklogGrowing
+        expr: ticketrush_outbox_pending_count > 100
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: Outbox pending backlog above 100
+
+      - alert: DeadLetterQueueSpike
+        expr: increase(ticketrush_dlq_jobs_total[5m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: New jobs moved to dead-letter queue
+
+      - alert: PostgresConnectionsHigh
+        expr: pg_stat_activity_count > 75
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: PostgreSQL connections above 75
+
+      - alert: RedisMemoryHigh
+        expr: redis_memory_used_bytes / redis_memory_max_bytes > 0.85
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: Redis memory usage above 85% of maxmemory
+
+      - alert: ServiceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: '{{ $labels.job }} is down'
