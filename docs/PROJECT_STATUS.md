@@ -2,7 +2,7 @@
 
 > **Last Updated:** 2026-11-25  
 > **Documentation Version:** 1.0.0  
-> **Implementation Phase:** Milestone 12 In Progress (M1-T1 s/d M12-T2 SELESAI)  
+> **Implementation Phase:** Milestone 13 In Progress (M1-T1 s/d M13-T1 SELESAI)  
 
 ---
 
@@ -15,6 +15,7 @@
 | M2 | M2-T2 (Seed & Shared Validation) | **SELESAI** | Seed idempotent (2x, 3 users/2 events/100 seats), unit test shared 20/20 lulus, typecheck 8/8. |
 | M3 | M3-T1 (Auth: Register & Login) | **SELESAI** | Typecheck 10/10. `/health/live` dan `/health/ready` 200 (postgres+redis up). Auth flow end-to-end via curl: register 201, login 200 (cookie `tr_session` HttpOnly), me 200, logout 200, me setelah logout 401 (session revoked). |
 | M3 | M3-T2 (Auth: Session & Logout) | **SELESAI** | Tercover verifikasi M3-T1: logout mencabut session, `me` setelah logout 401 (session revoked). |
+| M13 | M13-T1 (Admin Console UI) | **SELESAI** | Commit `ab293ef`…`c67ddde`. API: GET /admin/events/:eventId (detail + kategori). Web: /admin/events (list + filter + create link), /admin/events/new (form lengkap), /admin/events/[eventId] (transisi status + stats waiting room live + config form + tabel kategori + form kategori + bulk seats), /admin/tickets (tab order: filter status + refund modal alasan; tab check-in: ticketId + optional QR payload). Perbaikan: `categoryUpdateSchema` + totalQuantity (spec docs/06 §316) dengan delta `availableQuantity` + floor sold+locked; check-in idempoten. E2E admin (curl): create event 201, kategori 201, bulk seats 10 inserted, DRAFT->PUBLISHED->QUEUE_OPEN->ON_SALE 200, queue config 200, queue stats live, transisi illegal 422, user3 full chain join->ADMITTED->reserve->checkout->SUCCEEDED->TICKETS_ISSUED, refund 200 (order/payment REFUNDED, tiket VOIDED, kursi AVAILABLE), check-in ISSUED->CHECKED_IN + replay. Typecheck 0 errors, build OK, test 22/22. |
 | M12 | M12-T1 (Web infrastructure) | **SELESAI** | Deps (svelte-query v5, socket.io-client, zod, tailwind v4, adapter-node, bits-ui), `app.css` @theme tokens (terracotta/mustard/warm off-white, Georgia display), `DESIGN.md`, lib (api.ts, config.ts, idempotency.ts, socket.ts, auth store runes, format.ts), components dasar, `static/sw.js`, layout QueryClientProvider + ssr=false. Typecheck 0 errors, build adapter-node OK. |
 | M12 | M12-T2a (Landing + event listing) | **SELESAI** | `/` (hero serif, CTA, badge Mode Simulasi, feature list, featured events) + `/events` (debounced search, status filter, pagination, 9-card grid) + EventCard. |
 | M12 | M12-T2b (Event detail, login, register) | **SELESAI** | `/events/[eventId]` (banner, countdown aria-live, tabel kategori, sticky CTA + login gate), `/login` (?redirect=), `/register` (password strength meter, auto-login). |
