@@ -18,6 +18,7 @@ import { orderRoutes } from './modules/orders/orders.routes.js';
 import { registerTicketsRoutes } from './modules/tickets/tickets.routes.js';
 import { notificationRoutes } from './modules/notifications/notifications.routes.js';
 import { dashboardRoutes } from './modules/dashboard/dashboard.routes.js';
+import { adminMonitoringRoutes } from './modules/admin/admin.routes.js';
 
 async function main(): Promise<void> {
   const app = Fastify({
@@ -48,6 +49,7 @@ async function main(): Promise<void> {
       await v1.register(registerTicketsRoutes);
       await v1.register(notificationRoutes);
       await v1.register(dashboardRoutes);
+      await v1.register(adminMonitoringRoutes);
     },
     { prefix: '/api/v1' },
   );
