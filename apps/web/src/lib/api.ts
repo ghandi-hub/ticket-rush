@@ -67,6 +67,25 @@ export async function fetchApi<T>(path: string, opts: FetchApiOptions = {}): Pro
   return payload.data as T;
 }
 
+export async function apiGetBlob(path: string): Promise<Blob> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: 'GET',
+    headers: { 'X-Requested-With': 'TicketRush' },
+    credentials: 'include'
+  });
+  if (!res.ok) {
+    let message = 'Gagal mengunduh berkas';
+    try {
+      const payload = (await res.json()) as Envelope<unknown>;
+      if (payload.error?.message) message = payload.error.message;
+    } catch {
+      // Non-JSON error body; keep the generic message.
+    }
+    throw new ApiError(message, 'DOWNLOAD_FAILED', res.status);
+  }
+  return res.blob();
+}
+
 export function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
   return fetchApi<T>(path, { method: 'GET', signal });
 }
