@@ -1,12 +1,21 @@
-// BullMQ scheduler: upserts repeatable jobs (M6-T1, docs/11_ASYNC_JOBS.md §3).
+// BullMQ scheduler: upserts repeatable jobs, runs outbox relay, serves
+// health/metrics endpoints (M10-T2, docs/11_ASYNC_JOBS.md §3, §4).
+import http from 'node:http';
 import { Queue } from 'bullmq';
 import { QUEUE_NAMES, createQueueConnection } from '@ticketrush/queue';
+import { createRelayQueues, startOutboxRelay, type OutboxRelayHandle } from './outbox-relay.js';
 
 const REDIS_URL = process.env.REDIS_URL ?? 'redis://localhost:6379';
+const METRICS_PORT = Number(process.env.METRICS_PORT ?? 9101);
 
 const ADMIT_BATCH_EVERY_MS = 10_000;
 const EXPIRE_ADMISSIONS_EVERY_MS = 30_000;
 const SWEEP_UNISSUED_EVERY_MS = 60_000;
+const CLEANUP_EXPIRED_RESERVATIONS_EVERY_MS = 15_000;
+const NOTIFY_EXPIRING_RESERVATIONS_EVERY_MS = 30_000;
+const CLEANUP_IDEMPOTENCY_KEYS_CRON = '0 3 * * *';
+const CLEANUP_OLD_OUTBOX_CRON = '15 3 * * *';
+const CLEANUP_EXPIRED_SESSIONS_CRON = '30 3 * * *';
 
 const queue = new Queue(QUEUE_NAMES.QUEUE_ADMISSION, {
   connection: createQueueConnection(REDIS_URL),
@@ -15,6 +24,16 @@ const queue = new Queue(QUEUE_NAMES.QUEUE_ADMISSION, {
 const sweepQueue = new Queue(QUEUE_NAMES.TICKET_SWEEP, {
   connection: createQueueConnection(REDIS_URL),
 });
+
+const lifecycleQueue = new Queue(QUEUE_NAMES.RESERVATION_LIFECYCLE, {
+  connection: createQueueConnection(REDIS_URL),
+});
+
+const maintenanceQueue = new Queue(QUEUE_NAMES.MAINTENANCE, {
+  connection: createQueueConnection(REDIS_URL),
+});
+
+const relayQueues = createRelayQueues(REDIS_URL);
 
 async function upsertRepeatableJobs(): Promise<void> {
   await queue.add(
@@ -32,10 +51,76 @@ async function upsertRepeatableJobs(): Promise<void> {
     {},
     { repeat: { every: SWEEP_UNISSUED_EVERY_MS }, jobId: 'sweep-unissued' },
   );
-  console.log(
-    `[scheduler] repeatable jobs upserted: admit-batch every ${ADMIT_BATCH_EVERY_MS}ms, expire-admissions every ${EXPIRE_ADMISSIONS_EVERY_MS}ms, sweep-unissued every ${SWEEP_UNISSUED_EVERY_MS}ms`,
+  await lifecycleQueue.add(
+    'cleanup-expired-reservations',
+    {},
+    {
+      repeat: { every: CLEANUP_EXPIRED_RESERVATIONS_EVERY_MS },
+      jobId: 'cleanup-expired-reservations',
+    },
   );
+  await lifecycleQueue.add(
+    'notify-expiring-reservations',
+    {},
+    {
+      repeat: { every: NOTIFY_EXPIRING_RESERVATIONS_EVERY_MS },
+      jobId: 'notify-expiring-reservations',
+    },
+  );
+  await maintenanceQueue.add(
+    'cleanup-idempotency-keys',
+    {},
+    { repeat: { pattern: CLEANUP_IDEMPOTENCY_KEYS_CRON }, jobId: 'cleanup-idempotency-keys' },
+  );
+  await maintenanceQueue.add(
+    'cleanup-old-outbox',
+    {},
+    { repeat: { pattern: CLEANUP_OLD_OUTBOX_CRON }, jobId: 'cleanup-old-outbox' },
+  );
+  await maintenanceQueue.add(
+    'cleanup-expired-sessions',
+    {},
+    { repeat: { pattern: CLEANUP_EXPIRED_SESSIONS_CRON }, jobId: 'cleanup-expired-sessions' },
+  );
+  console.log('[scheduler] repeatable jobs upserted');
 }
+
+const relay: OutboxRelayHandle = startOutboxRelay(relayQueues);
+
+const startedAt = Date.now();
+
+const server = http.createServer((req, res) => {
+  const url = req.url ?? '';
+  if (url === '/health/live' || url === '/health/ready') {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ status: 'ok' }));
+    return;
+  }
+  if (url === '/metrics') {
+    const uptimeSeconds = ((Date.now() - startedAt) / 1000).toFixed(3);
+    const body = [
+      `# HELP process_uptime_seconds Process uptime in seconds`,
+      `# TYPE process_uptime_seconds gauge`,
+      `process_uptime_seconds ${uptimeSeconds}`,
+      `# HELP events_published_total Outbox events successfully enqueued`,
+      `# TYPE events_published_total counter`,
+      `events_published_total ${relay.metrics.eventsPublishedTotal}`,
+      `# HELP events_failed_total Outbox events moved to FAILED`,
+      `# TYPE events_failed_total counter`,
+      `events_failed_total ${relay.metrics.eventsFailedTotal}`,
+      '',
+    ].join('\n');
+    res.writeHead(200, { 'content-type': 'text/plain; version=0.0.4' });
+    res.end(body);
+    return;
+  }
+  res.writeHead(404, { 'content-type': 'application/json' });
+  res.end(JSON.stringify({ error: 'not found' }));
+});
+
+server.listen(METRICS_PORT, () => {
+  console.log(`[scheduler] metrics server listening on :${METRICS_PORT}`);
+});
 
 upsertRepeatableJobs().catch((err) => {
   console.error('fatal: failed to upsert repeatable jobs', err);
@@ -45,9 +130,19 @@ upsertRepeatableJobs().catch((err) => {
 console.log(`[scheduler] running (redis=${REDIS_URL})`);
 
 async function shutdown(signal: string): Promise<void> {
-  console.log(`[scheduler] ${signal} received, closing queue`);
+  console.log(`[scheduler] ${signal} received, shutting down`);
   try {
-    await Promise.all([queue.close(), sweepQueue.close()]);
+    await relay.stop();
+    server.close();
+    await Promise.all([
+      queue.close(),
+      sweepQueue.close(),
+      lifecycleQueue.close(),
+      maintenanceQueue.close(),
+      relayQueues.notifications.close(),
+      relayQueues.reservationLifecycle.close(),
+      relayQueues.ticketIssuance.close(),
+    ]);
   } finally {
     process.exit(0);
   }

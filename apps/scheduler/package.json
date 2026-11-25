@@ -15,8 +15,10 @@
     "typescript": "^5.8.0"
   },
   "dependencies": {
+    "@ticketrush/db": "workspace:*",
     "@ticketrush/queue": "workspace:*",
     "bullmq": "^5.58.5",
+    "drizzle-orm": "^0.45.4",
     "ioredis": "^6.1.0"
   }
 }
