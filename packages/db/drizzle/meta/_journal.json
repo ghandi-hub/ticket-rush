@@ -1,0 +1,12 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    { "idx": 0, "version": "7", "when": 1730000001000, "tag": "0001_enums", "breakpoints": false },
+    { "idx": 1, "version": "7", "when": 1730000002000, "tag": "0002_auth_and_users", "breakpoints": false },
+    { "idx": 2, "version": "7", "when": 1730000003000, "tag": "0003_events_and_inventory", "breakpoints": false },
+    { "idx": 3, "version": "7", "when": 1730000004000, "tag": "0004_waiting_room", "breakpoints": false },
+    { "idx": 4, "version": "7", "when": 1730000005000, "tag": "0005_reservations_orders_tickets", "breakpoints": false },
+    { "idx": 5, "version": "7", "when": 1730000006000, "tag": "0006_reliability_and_notifications", "breakpoints": false }
+  ]
+}
