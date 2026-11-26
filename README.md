@@ -75,6 +75,33 @@ Dua perbedaan yang ditangani override ini:
 Image dibangun dengan `podman build` langsung, karena provider `docker compose`
 akan memanggil buildkit yang bentrok dengan shim buildx milik Podman.
 
+### 2.0.1 Cloudflare Tunnel
+
+Dua hostname, dua origin:
+
+| Publik | Target lokal | Isi |
+| --- | --- | --- |
+| `https://ticket.codexlab.my.id` | `http://localhost:9080` | web + `/api/` + `/grafana/` via nginx |
+| `https://apiticket.codexlab.my.id` | `http://localhost:4000` | API langsung (klien mobile/integrasi) |
+
+`ALLOWED_ORIGINS` di `.env.podman` harus memuat kedua origin:
+
+```env
+PUBLIC_APP_URL=https://ticket.codexlab.my.id
+ALLOWED_ORIGINS=https://ticket.codexlab.my.id,https://apiticket.codexlab.my.id
+```
+
+Catatan:
+
+- Web produksi memakai path relatif `/api/v1` (same-origin), jadi domain web
+  bisa diganti tanpa rebuild. `VITE_API_BASE` hanya perlu diisi kalau web
+  memanggil API dari host lain.
+- TLS berakhir di Cloudflare; nginx menerima HTTP biasa. `trustProxy` API sudah
+  aktif sehingga cookie `Secure` dan rate limit per-IP bekerja.
+- **Port 4000 tidak boleh dipakai proses lain.** Tunnel `apiticket.*` mengarah
+  ke `localhost:4000`, jadi API produksi (container Podman) yang harus menempati
+  port itu, bukan dev server `tsx`.
+
 ### 2.1 Persiapan
 
 ```bash
