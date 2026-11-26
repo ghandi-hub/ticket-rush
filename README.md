@@ -52,6 +52,29 @@ Target: 4 vCPU / 8 GB RAM. Budget konsumsi terukur pada stack lengkap
 (api, worker, scheduler, web, nginx, postgres, redis, prometheus, grafana,
 exporter, mailpit) sekitar **650 MB RAM idle**.
 
+### 2.0 Alternate: rootless Podman
+
+Kalau host memakai Podman rootless, pakai override yang sudah disediakan:
+
+```bash
+cp .env.production.example .env.podman && chmod 600 .env.podman
+# isi placeholder, lalu:
+infra/scripts/podman-up.sh          # build + up, port 9080
+infra/scripts/podman-up.sh ps
+infra/scripts/podman-up.sh down
+```
+
+Dua perbedaan yang ditangani override ini:
+
+- **Port 80 tidak bisa di-bind** oleh user rootless (`ip_unprivileged_port_start=1024`),
+  jadi nginx dipublikasikan di `9080`. Ubah `PUBLIC_APP_URL` dan
+  `ALLOWED_ORIGINS` di `.env.podman` sesuai.
+- **DNS container berbeda**: Podman memakai `10.89.0.1`, Docker `127.0.0.11`.
+  `nginx.podman.conf` dibuat otomatis dari `nginx.conf` saat skrip dijalankan.
+
+Image dibangun dengan `podman build` langsung, karena provider `docker compose`
+akan memanggil buildkit yang bentrok dengan shim buildx milik Podman.
+
 ### 2.1 Persiapan
 
 ```bash
