@@ -5,6 +5,7 @@ build/
 .turbo/
 .env
 .env.local
+.env.podman
 *.log
 coverage/
 .DS_Store

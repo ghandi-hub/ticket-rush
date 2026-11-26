@@ -1,0 +1,19 @@
+# Podman override for rootless deployment on this host (docs/18 §1).
+#
+# Rootless Podman cannot bind privileged ports (net.ipv4.ip_unprivileged_port_start
+# is 1024 here), so nginx is published on 9080 instead of 80. `!override` replaces
+# the base port list instead of appending to it.
+#
+#   podman compose -f docker-compose.yml -f docker-compose.podman.yml up -d
+#
+# Helper: infra/scripts/podman-up.sh
+
+x-nginx-podman: &nginx-podman
+  ports: !override
+    - "9080:80"
+  volumes: !override
+    - ./infra/nginx/nginx.podman.conf:/etc/nginx/nginx.conf:ro
+
+services:
+  nginx:
+    <<: *nginx-podman
