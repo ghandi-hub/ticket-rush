@@ -17,3 +17,9 @@ x-nginx-podman: &nginx-podman
 services:
   nginx:
     <<: *nginx-podman
+
+  # Published so a dedicated tunnel (apiticket.codexlab.my.id) can reach the
+  # production API directly. nginx already proxies /api/ on the web origin.
+  api:
+    ports: !override
+      - "4000:4000"
